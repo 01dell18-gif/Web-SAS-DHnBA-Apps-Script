@@ -748,88 +748,14 @@ function handleSimpanPakta() {
 
     var btn = document.getElementById('btnSimpanPakta');
     btn.disabled = true;
-    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Memproses & Membuat Berkas PDF...';
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Database & Mengunduh PDF...';
     showLoading(true);
 
-    var element = document.getElementById('printableA4Area');
-    var cleanNama = nama.replace(/[^a-zA-Z0-9_-]/g, '_');
-    var fileBaseName = 'Pakta_Integritas_' + (currentRole === 'panitia' ? 'Panitia' : 'Pengawas') + '_' + cleanNama;
-
-    // 1. Generate & Download PDF using html2pdf.js
-    var opt = {
-        margin: [5, 5, 5, 5],
-        filename: fileBaseName + '.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true, logging: false },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
-    try {
-        var worker = html2pdf().set(opt).from(element);
-        
-        // Output as Data URI string (base64) to archive into Google Drive
-        worker.outputPdf('datauristring').then(function(pdfDataUri) {
-            // Also trigger local file download for user
-            worker.save().then(function() {
-                var elTh = document.getElementById('piTahunAjaran');
-                var elSm = document.getElementById('piSemester');
-                var payload = {
-                    jenis_pakta: currentRole,
-                    nama_lengkap: nama,
-                    nip: nip || '-',
-                    jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
-                    tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
-                    semester: (elSm ? elSm.value : 'Ganjil'),
-                    tempat_cetak: (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : 'Denpasar'),
-                    tanggal_pernyataan: (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : new Date().toISOString().split('T')[0]),
-                    pdf_base64: pdfDataUri,
-                    ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
-                };
-
-                // Send to Google Apps Script backend
-                google.script.run
-                    .withSuccessHandler(function(res) {
-                        showLoading(false);
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
-
-                        if (res && res.success) {
-                            var driveMsg = res.driveFileUrl ? '<p style="margin-top: 8px;"><a href="' + res.driveFileUrl + '" target="_blank" class="btn btn-secondary btn-sm"><i class="bi bi-google-drive"></i> Buka Berkas di Google Drive</a></p>' : '';
-                            showGlobalNotificationDialog(
-                                'Berhasil Disimpan & Diunduh',
-                                'Pakta Integritas atas nama <strong>' + escapeHtml(nama) + '</strong> berhasil disimpan ke database dan diunduh sebagai PDF!' + driveMsg,
-                                'success',
-                                function() {
-                                    // Reset or redirect
-                                }
-                            );
-                        } else {
-                            showGlobalToast('Tersimpan lokal, namun gagal mencatat ke server: ' + (res && res.message ? res.message : ''), 'warning');
-                        }
-                    })
-                    .withFailureHandler(function(err) {
-                        showLoading(false);
-                        btn.disabled = false;
-                        btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
-                        showGlobalNotificationDialog('Info', 'Berkas PDF berhasil diunduh ke komputer Anda, namun gagal tersambung ke database Google: ' + (err.message || err), 'info');
-                    })
-                    .apiSavePaktaIntegritas(payload);
-            });
-        }).catch(function(err) {
-            fallbackPrintSave(err, nama, nip, jabatan, btn);
-        });
-    } catch (eWorker) {
-        fallbackPrintSave(eWorker, nama, nip, jabatan, btn);
-    }
-}
-
-function fallbackPrintSave(err, nama, nip, jabatan, btn) {
-    showLoading(false);
-    btn.disabled = false;
-    btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
-    
     var elTh = document.getElementById('piTahunAjaran');
     var elSm = document.getElementById('piSemester');
+    var tempatVal = (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : 'Denpasar');
+    var tglVal = (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : new Date().toISOString().split('T')[0]);
+
     var payload = {
         jenis_pakta: currentRole,
         nama_lengkap: nama,
@@ -837,15 +763,72 @@ function fallbackPrintSave(err, nama, nip, jabatan, btn) {
         jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
         tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
         semester: (elSm ? elSm.value : 'Ganjil'),
-        tanggal_pernyataan: new Date().toISOString().split('T')[0],
+        tempat_cetak: tempatVal,
+        tanggal_pernyataan: tglVal,
         ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
     };
 
+    // 1. Simpan ke database Google Spreadsheet secara instan (ringan, andal, tanpa blocking)
     google.script.run
         .withSuccessHandler(function(res) {
-            window.print();
+            showLoading(false);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+
+            if (res && res.success) {
+                showGlobalNotificationDialog(
+                    'Berhasil Disimpan & Diunduh',
+                    'Pakta Integritas atas nama <strong>' + escapeHtml(nama) + '</strong> berhasil disimpan ke database dan berkas PDF sedang diunduh ke perangkat Anda!',
+                    'success'
+                );
+            } else {
+                showGlobalNotificationDialog('Peringatan', 'Gagal mencatat ke server: ' + (res && res.message ? res.message : ''), 'warning');
+            }
+        })
+        .withFailureHandler(function(err) {
+            showLoading(false);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+            showGlobalNotificationDialog('Peringatan', 'Gagal tersambung ke database Google: ' + (err.message || err), 'warning');
         })
         .apiSavePaktaIntegritas(payload);
+
+    // 2. Generate dan unduh PDF secara langsung (client-side) tanpa blocking
+    var element = document.getElementById('printableA4Area');
+    if (!element) return;
+
+    var cleanNama = nama.replace(/[^a-zA-Z0-9_-]/g, '_');
+    var fileBaseName = 'Pakta_Integritas_' + (currentRole === 'panitia' ? 'Panitia' : 'Pengawas') + '_' + cleanNama;
+
+    // Simpan transform asli (jika sedang dalam mode fit mobile)
+    var origTransform = element.style.transform;
+    var origMarginBottom = element.style.marginBottom;
+    element.style.transform = 'none';
+    element.style.marginBottom = '0px';
+
+    if (window.html2pdf) {
+        var opt = {
+            margin: [6, 6, 6, 6],
+            filename: fileBaseName + '.pdf',
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 1.5, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(function() {
+            element.style.transform = origTransform;
+            element.style.marginBottom = origMarginBottom;
+        }).catch(function(pdfErr) {
+            element.style.transform = origTransform;
+            element.style.marginBottom = origMarginBottom;
+            console.warn('html2pdf error, fallback to print:', pdfErr);
+            window.print();
+        });
+    } else {
+        element.style.transform = origTransform;
+        element.style.marginBottom = origMarginBottom;
+        window.print();
+    }
 }
 </script>
 </body>

@@ -999,6 +999,42 @@ function ensureTemplatePaktaColumns(optSheet) {
   }
 }
 
+function ensurePaktaIntegritasColumns(optSheet) {
+  try {
+    var sheet = optSheet || getSheet(SHEET_NAMES.PAKTA_INTEGRITAS);
+    if (!sheet) return;
+    var expectedHeaders = [
+      'id', 'jenis_pakta', 'nama_lengkap', 'nip', 'jabatan',
+      'tahun_ajaran', 'semester', 'tempat_cetak', 'tanggal_pernyataan',
+      'drive_file_id', 'drive_file_url', 'ttd_digital', 'created_at', 'updated_at'
+    ];
+    var lastCol = sheet.getLastColumn();
+    if (lastCol === 0) {
+      ensureSheetDimensions(sheet, 10, expectedHeaders.length + 2);
+      sheet.getRange(1, 1, 1, expectedHeaders.length).setValues([expectedHeaders]);
+      sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight('bold');
+      return;
+    }
+    var currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
+    var missing = [];
+    expectedHeaders.forEach(function(eh) {
+      if (currentHeaders.indexOf(eh) === -1) {
+        missing.push(eh);
+      }
+    });
+    if (missing.length > 0) {
+      ensureSheetDimensions(sheet, Math.max(sheet.getLastRow() + 5, 10), lastCol + missing.length + 2);
+      var startCol = lastCol + 1;
+      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
+      sheet.getRange(1, startCol, 1, missing.length).setFontWeight('bold');
+      SpreadsheetApp.flush();
+      delete _requestTableCache[SHEET_NAMES.PAKTA_INTEGRITAS];
+    }
+  } catch (e) {
+    Logger.log('ensurePaktaIntegritasColumns error: ' + e);
+  }
+}
+
 function ensureSheetHasInitialData(sheetName, sheet) {
   try {
     var lastRow = sheet.getLastRow();
@@ -1050,7 +1086,7 @@ function ensureSheetHasInitialData(sheetName, sheet) {
       var now = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm:ss');
       sheet.getRange(2, 1, 1, logHeaders.length).setValues([[1, now, 'SYSTEM_INIT', 'Inisialisasi basis data SAS berhasil', 'System']]);
     } else if (sheetName === SHEET_NAMES.PAKTA_INTEGRITAS) {
-      var piHeaders = ['id', 'jenis_pakta', 'nama_lengkap', 'nip', 'jabatan', 'tahun_ajaran', 'semester', 'tanggal_pernyataan', 'drive_file_id', 'drive_file_url', 'ttd_digital', 'created_at', 'updated_at'];
+      var piHeaders = ['id', 'jenis_pakta', 'nama_lengkap', 'nip', 'jabatan', 'tahun_ajaran', 'semester', 'tempat_cetak', 'tanggal_pernyataan', 'drive_file_id', 'drive_file_url', 'ttd_digital', 'created_at', 'updated_at'];
       sheet.clear();
       sheet.getRange(1, 1, 1, piHeaders.length).setValues([piHeaders]);
       sheet.getRange(1, 1, 1, piHeaders.length).setFontWeight('bold');
@@ -1821,7 +1857,8 @@ function apiSavePaktaIntegritas(payload) {
       return { success: false, message: 'Nama lengkap wajib diisi.' };
     }
 
-    var folder = getDriveFolderArsip();
+    ensurePaktaIntegritasColumns();
+
     var driveFileId = '';
     var driveFileUrl = '';
     var jenisLabel = (payload.jenis_pakta === 'panitia') ? 'Panitia' : 'Pengawas';
@@ -1829,20 +1866,23 @@ function apiSavePaktaIntegritas(payload) {
     var timestamp = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyyMMdd_HHmmss');
     var fileName = 'Pakta_Integritas_' + jenisLabel + '_' + cleanNama + '_' + timestamp + '.pdf';
 
-    if (payload.pdf_base64 && folder) {
+    if (payload.pdf_base64) {
       try {
-        var base64Str = String(payload.pdf_base64);
-        if (base64Str.indexOf('base64,') !== -1) {
-          base64Str = base64Str.split('base64,')[1];
+        var folder = getDriveFolderArsip();
+        if (folder) {
+          var base64Str = String(payload.pdf_base64);
+          if (base64Str.indexOf('base64,') !== -1) {
+            base64Str = base64Str.split('base64,')[1];
+          }
+          var bytes = Utilities.base64Decode(base64Str);
+          var blob = Utilities.newBlob(bytes, 'application/pdf', fileName);
+          var file = folder.createFile(blob);
+          try {
+            file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          } catch (eShare) {}
+          driveFileId = file.getId();
+          driveFileUrl = file.getUrl();
         }
-        var bytes = Utilities.base64Decode(base64Str);
-        var blob = Utilities.newBlob(bytes, 'application/pdf', fileName);
-        var file = folder.createFile(blob);
-        try {
-          file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-        } catch (eShare) {}
-        driveFileId = file.getId();
-        driveFileUrl = file.getUrl();
       } catch (eDrive) {
         Logger.log('Gagal menyimpan file PDF ke Google Drive: ' + eDrive.message);
       }
@@ -1855,6 +1895,7 @@ function apiSavePaktaIntegritas(payload) {
       jabatan: payload.jabatan ? String(payload.jabatan).trim() : (payload.jenis_pakta === 'panitia' ? 'Anggota' : 'Guru Pengawas'),
       tahun_ajaran: payload.tahun_ajaran || '',
       semester: payload.semester || '',
+      tempat_cetak: payload.tempat_cetak || 'Denpasar',
       tanggal_pernyataan: payload.tanggal_pernyataan || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd'),
       drive_file_id: driveFileId,
       drive_file_url: driveFileUrl,
@@ -1868,10 +1909,10 @@ function apiSavePaktaIntegritas(payload) {
 
     return {
       success: true,
-      id: saved.id,
+      id: saved ? saved.id : null,
       driveFileUrl: driveFileUrl,
       driveFileId: driveFileId,
-      message: 'Pakta integritas berhasil disimpan dan diarsipkan ke Google Drive!'
+      message: 'Pakta integritas berhasil disimpan!'
     };
   } catch (err) {
     return { success: false, message: 'Gagal menyimpan pakta integritas: ' + err.message };
