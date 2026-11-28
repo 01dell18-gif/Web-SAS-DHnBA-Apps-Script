@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.3',
-  build: 'Build 64',
+  version: 'v1.6.4',
+  build: 'Build 65',
   releaseDate: '28 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Tampilan mobile Beranda lebih ringkas (grid 2 kolom proporsional) dan perbaikan cetak Kop Surat pada PDF Pakta Integritas.',
     'Tata letak Dashboard 2 kolom (Ringkasan Kelas & Log Aktivitas sejajar) serta refresh otomatis setelah bersihkan log.',
     'Pratinjau kertas A4 otomatis pas layar penuh tanpa terpotong di desktop & mobile.',
     'Kop surat berbasis Base64 agar tampil stabil di pratinjau, cetak, dan ekspor PDF.',
@@ -1248,9 +1249,15 @@ function getAssetBase64(urlOrId) {
   try {
     if (fileId) {
       try {
-        var driveBlob = DriveApp.getFileById(fileId).getBlob();
+        var driveFileObj = DriveApp.getFileById(fileId);
+        var driveBlob = driveFileObj.getBlob();
         var res1 = tryBlobToDataUri(driveBlob);
         if (res1) return res1;
+        try {
+          var thumbBlob = driveFileObj.getThumbnail();
+          var resThumbDrive = tryBlobToDataUri(thumbBlob);
+          if (resThumbDrive) return resThumbDrive;
+        } catch (eDriveThumb) {}
       } catch (eDrive) {}
 
       try {
@@ -1328,6 +1335,26 @@ function attachAssetBase64ToSettings(map) {
   }
 
   return map;
+}
+
+function apiGetKopBase64() {
+  try {
+    var cached = getLargeScriptCacheJson('sas_kop_base64');
+    if (cached && typeof cached === 'string' && cached.indexOf('data:image/') === 0) {
+      return { success: true, dataUri: cached };
+    }
+    var map = getSettingsMap();
+    var kopUrl = map.kop_header || map.kop_path || '';
+    if (!kopUrl) return { success: false, dataUri: '' };
+    var b64 = getAssetBase64(kopUrl);
+    if (b64 && b64.indexOf('data:image/') === 0) {
+      putLargeScriptCacheJson('sas_kop_base64', b64, 21600);
+      return { success: true, dataUri: b64 };
+    }
+    return { success: false, dataUri: '' };
+  } catch (e) {
+    return { success: false, dataUri: '', error: e.message };
+  }
 }
 
 function getDefaultSettingsRows() {

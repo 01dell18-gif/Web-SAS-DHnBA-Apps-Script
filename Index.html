@@ -93,6 +93,73 @@
             margin-bottom: 1.5rem;
             flex-grow: 1;
         }
+        @media (max-width: 768px) {
+            .home-hero {
+                padding: 1.35rem 1rem 2.35rem 1rem;
+            }
+            .home-hero-logo {
+                width: 46px;
+                height: 46px;
+                margin-bottom: 0.45rem;
+            }
+            .home-title {
+                font-size: 1.15rem;
+                margin-bottom: 0.25rem;
+            }
+            .home-subtitle {
+                font-size: 0.78rem;
+                line-height: 1.35;
+            }
+            .choices-container {
+                margin: -1.5rem auto 1.5rem auto;
+                padding: 0 0.75rem;
+            }
+            .choices-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+            .choice-card {
+                padding: 1rem 0.75rem;
+                border-radius: 12px;
+            }
+            .choice-card:hover {
+                transform: none;
+            }
+            .choice-icon-box {
+                width: 42px;
+                height: 42px;
+                font-size: 1.3rem;
+                margin-bottom: 0.6rem;
+                border-radius: 10px;
+            }
+            .choice-title {
+                font-size: 0.88rem;
+                line-height: 1.25;
+                margin-bottom: 0.35rem;
+            }
+            .choice-desc {
+                font-size: 0.72rem;
+                line-height: 1.35;
+                margin-bottom: 0.75rem;
+                display: -webkit-box;
+                -webkit-line-clamp: 3;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+            .choice-card .btn {
+                padding: 0.45rem 0.5rem;
+                font-size: 0.75rem;
+            }
+            footer {
+                padding: 1.25rem 0.75rem 5.5rem 0.75rem !important;
+                font-size: 0.75rem !important;
+            }
+        }
+        @media (max-width: 340px) {
+            .choices-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>

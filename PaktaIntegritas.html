@@ -958,7 +958,97 @@ function handleSimpanPakta() {
             .apiSavePaktaIntegritas(payload);
     }
 
-    if (window.html2pdf) {
+    function replaceImgWithCanvas(imgEl, dataUri, maxW, maxH, done) {
+        if (!imgEl || !imgEl.parentNode || !dataUri) {
+            if (done) done();
+            return;
+        }
+        var im = new Image();
+        if (dataUri.indexOf('data:') !== 0) {
+            im.crossOrigin = 'anonymous';
+        }
+        im.onload = function() {
+            try {
+                var nw = im.naturalWidth || maxW;
+                var nh = im.naturalHeight || maxH;
+                var ratio = Math.min(maxW / nw, maxH / nh);
+                var drawW = Math.max(1, Math.round(nw * ratio));
+                var drawH = Math.max(1, Math.round(nh * ratio));
+
+                var cvs = document.createElement('canvas');
+                cvs.width = drawW * 2;
+                cvs.height = drawH * 2;
+                cvs.style.width = drawW + 'px';
+                cvs.style.height = drawH + 'px';
+                cvs.style.display = 'block';
+                cvs.style.margin = '0 auto';
+
+                var ctx = cvs.getContext('2d');
+                ctx.scale(2, 2);
+                ctx.drawImage(im, 0, 0, drawW, drawH);
+
+                if (imgEl.parentNode) {
+                    imgEl.parentNode.replaceChild(cvs, imgEl);
+                }
+            } catch (eCvs) {
+                console.warn('Gagal konversi img ke canvas:', eCvs);
+            }
+            if (done) done();
+        };
+        im.onerror = function() {
+            if (done) done();
+        };
+        im.src = dataUri;
+    }
+
+    function resolveKopDataUri(imgEl, callback) {
+        var src = imgEl ? (imgEl.src || '') : '';
+        if (!src) {
+            callback('');
+            return;
+        }
+        if (src.indexOf('data:image/') === 0) {
+            callback(src);
+            return;
+        }
+        if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+            try {
+                var c = document.createElement('canvas');
+                c.width = imgEl.naturalWidth;
+                c.height = imgEl.naturalHeight;
+                c.getContext('2d').drawImage(imgEl, 0, 0);
+                var testUri = c.toDataURL('image/png');
+                if (testUri && testUri.indexOf('data:image/') === 0) {
+                    callback(testUri);
+                    return;
+                }
+            } catch (eTaint) {}
+        }
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    if (res && res.success && res.dataUri && res.dataUri.indexOf('data:image/') === 0) {
+                        callback(res.dataUri);
+                    } else {
+                        callback(src);
+                    }
+                })
+                .withFailureHandler(function() {
+                    callback(src);
+                })
+                .apiGetKopBase64();
+        } else {
+            callback(src);
+        }
+    }
+
+    function runPdfExport() {
+        if (!window.html2pdf) {
+            cleanupClone();
+            sendPayload('');
+            window.print();
+            return;
+        }
         var opt = {
             margin: 0,
             filename: fileBaseName + '.pdf',
@@ -966,40 +1056,76 @@ function handleSimpanPakta() {
             html2canvas: {
                 scale: 2,
                 useCORS: true,
-                allowTaint: true,
+                allowTaint: false,
                 logging: false
             },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
 
-        html2pdf().set(opt).from(clone).toPdf().get('pdf').then(function(pdfObj) {
-            cleanupClone();
+        requestAnimationFrame(function() {
+            html2pdf().set(opt).from(clone).toPdf().get('pdf').then(function(pdfObj) {
+                cleanupClone();
 
-            var pdfDataUri = '';
-            try {
-                pdfDataUri = pdfObj.output('datauristring');
-            } catch (eUri) {
-                console.warn('Gagal generate datauristring:', eUri);
-            }
+                var pdfDataUri = '';
+                try {
+                    pdfDataUri = pdfObj.output('datauristring');
+                } catch (eUri) {
+                    console.warn('Gagal generate datauristring:', eUri);
+                }
 
-            try {
-                pdfObj.save(fileBaseName + '.pdf');
-            } catch (eSave) {
-                console.warn('Gagal trigger save lokal:', eSave);
-            }
+                try {
+                    pdfObj.save(fileBaseName + '.pdf');
+                } catch (eSave) {
+                    console.warn('Gagal trigger save lokal:', eSave);
+                }
 
-            sendPayload(pdfDataUri);
-        }).catch(function(pdfErr) {
-            cleanupClone();
-            console.warn('html2pdf error, fallback to print:', pdfErr);
-            sendPayload('');
-            window.print();
+                sendPayload(pdfDataUri);
+            }).catch(function(pdfErr) {
+                cleanupClone();
+                console.warn('html2pdf error, fallback to print:', pdfErr);
+                sendPayload('');
+                window.print();
+            });
         });
-    } else {
-        cleanupClone();
-        sendPayload('');
-        window.print();
     }
+
+    var ttdUri = (origPrevImg && origPrevImg.src) ? origPrevImg.src : (canvas ? canvas.toDataURL('image/png') : '');
+    var cloneKopBox = clone.querySelector('#previewKopSurat');
+    var isKopBanner = cloneKopBox && cloneKopBox.classList.contains('kop-surat-banner');
+    var kopMaxW = isKopBanner ? 680 : 75;
+    var kopMaxH = isKopBanner ? 110 : 75;
+
+    resolveKopDataUri(origKopImg, function(resolvedKopUri) {
+        if (resolvedKopUri && origKopImg && origKopImg.src !== resolvedKopUri && resolvedKopUri.indexOf('data:image/') === 0) {
+            origKopImg.src = resolvedKopUri;
+        }
+        var pending = 0;
+        var finished = false;
+        function checkDone() {
+            if (!finished && pending <= 0) {
+                finished = true;
+                runPdfExport();
+            }
+        }
+        if (cloneKopImg && resolvedKopUri) pending++;
+        if (clonePrevImg && ttdUri) pending++;
+        if (pending === 0) {
+            runPdfExport();
+            return;
+        }
+        if (cloneKopImg && resolvedKopUri) {
+            replaceImgWithCanvas(cloneKopImg, resolvedKopUri, kopMaxW, kopMaxH, function() {
+                pending--;
+                checkDone();
+            });
+        }
+        if (clonePrevImg && ttdUri) {
+            replaceImgWithCanvas(clonePrevImg, ttdUri, 190, 70, function() {
+                pending--;
+                checkDone();
+            });
+        }
+    });
 }
 
 // =========================================================
