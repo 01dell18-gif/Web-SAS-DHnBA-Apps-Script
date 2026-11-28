@@ -96,6 +96,16 @@
 <script>
 var paktaList = [];
 
+function escapeHtml(text) {
+    if (text === null || text === undefined) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 onDocumentReady(function() {
     loadPaktaData();
 });
@@ -143,7 +153,7 @@ function filterPaktaTable() {
 function renderPaktaTable(data) {
     var tbody = document.getElementById('tablePaktaBody');
     var badge = document.getElementById('badgeTotalPakta');
-    if (badge) badge.textContent = data.length + ' Dokumen';
+    if (badge) badge.textContent = (data ? data.length : 0) + ' Dokumen';
     if (!tbody) return;
 
     if (!data || data.length === 0) {
@@ -153,37 +163,43 @@ function renderPaktaTable(data) {
         return;
     }
 
-    var html = '';
-    data.forEach(function(item, idx) {
-        var isPanitia = (item.jenis_pakta === 'panitia');
-        var peranBadge = isPanitia
-            ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;"><i class="bi bi-people"></i> Panitia Pelaksana</span>'
-            : '<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;"><i class="bi bi-person-check"></i> Pengawas Ruang</span>';
+    try {
+        var html = '';
+        data.forEach(function(item, idx) {
+            var isPanitia = (item.jenis_pakta === 'panitia');
+            var peranBadge = isPanitia
+                ? '<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;"><i class="bi bi-people"></i> Panitia Pelaksana</span>'
+                : '<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;"><i class="bi bi-person-check"></i> Pengawas Ruang</span>';
 
-        var ttdThumbnail = item.ttd_digital
-            ? '<img src="' + item.ttd_digital + '" alt="TTD" style="max-height: 28px; max-width: 70px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px; background: #fff; cursor: pointer;" onclick="viewDetailPakta(' + item.id + ')" title="Klik untuk perbesar">'
-            : '<span style="color:var(--text-muted); font-size:0.75rem;">-</span>';
+            var ttdThumbnail = item.ttd_digital
+                ? '<img src="' + item.ttd_digital + '" alt="TTD" style="max-height: 28px; max-width: 70px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px; background: #fff; cursor: pointer;" onclick="viewDetailPakta(' + item.id + ')" title="Klik untuk perbesar">'
+                : '<span style="color:var(--text-muted); font-size:0.75rem;">-</span>';
 
-        var driveLink = item.drive_file_url
-            ? '<a href="' + item.drive_file_url + '" target="_blank" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem; text-decoration: none;" title="Buka PDF di Google Drive"><i class="bi bi-google-drive" style="color: #0f9d58;"></i> Unduh / Buka</a>'
-            : '<span style="color:var(--text-muted); font-size:0.75rem;">Tersimpan Database</span>';
+            var driveLink = item.drive_file_url
+                ? '<a href="' + item.drive_file_url + '" target="_blank" class="btn btn-secondary btn-sm" style="padding: 2px 8px; font-size: 0.75rem; text-decoration: none;" title="Buka PDF di Google Drive"><i class="bi bi-google-drive" style="color: #0f9d58;"></i> Unduh / Buka</a>'
+                : '<span style="color:var(--text-muted); font-size:0.75rem;">Tersimpan Database</span>';
 
-        html += '<tr>' +
-            '<td>' + (idx + 1) + '</td>' +
-            '<td>' + (item.tanggal_pernyataan || '-') + '</td>' +
-            '<td>' + peranBadge + '</td>' +
-            '<td><strong>' + escapeHtml(item.nama_lengkap || '-') + '</strong></td>' +
-            '<td>' + escapeHtml(item.nip || '-') + '</td>' +
-            '<td>' + escapeHtml(item.jabatan || '-') + '</td>' +
-            '<td style="text-align: center;">' + ttdThumbnail + '</td>' +
-            '<td style="text-align: center;">' + driveLink + '</td>' +
-            '<td style="text-align: center; white-space: nowrap;">' +
-            '<button type="button" class="btn btn-secondary btn-sm" onclick="viewDetailPakta(' + item.id + ')" title="Lihat Detail" style="padding: 2px 7px;"><i class="bi bi-eye"></i></button> ' +
-            '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deletePakta(' + item.id + ')" title="Hapus Berkas" style="padding: 2px 7px;"><i class="bi bi-trash"></i></button>' +
-            '</td>' +
-            '</tr>';
-    });
-    tbody.innerHTML = html;
+            html += '<tr>' +
+                '<td>' + (idx + 1) + '</td>' +
+                '<td>' + (item.tanggal_pernyataan || '-') + '</td>' +
+                '<td>' + peranBadge + '</td>' +
+                '<td><strong>' + escapeHtml(item.nama_lengkap || '-') + '</strong></td>' +
+                '<td>' + escapeHtml(item.nip || '-') + '</td>' +
+                '<td>' + escapeHtml(item.jabatan || '-') + '</td>' +
+                '<td style="text-align: center;">' + ttdThumbnail + '</td>' +
+                '<td style="text-align: center;">' + driveLink + '</td>' +
+                '<td style="text-align: center; white-space: nowrap;">' +
+                '<button type="button" class="btn btn-secondary btn-sm" onclick="viewDetailPakta(' + item.id + ')" title="Lihat Detail" style="padding: 2px 7px;"><i class="bi bi-eye"></i></button> ' +
+                '<button type="button" class="btn btn-danger-soft btn-sm" onclick="deletePakta(' + item.id + ')" title="Hapus Berkas" style="padding: 2px 7px;"><i class="bi bi-trash"></i></button>' +
+                '</td>' +
+                '</tr>';
+        });
+        tbody.innerHTML = html;
+    } catch (renderErr) {
+        console.error('renderPaktaTable error:', renderErr);
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2rem; color:var(--danger);">' +
+            '<i class="bi bi-exclamation-triangle"></i> Gagal merender data arsip: ' + escapeHtml(renderErr.message || renderErr) + '</td></tr>';
+    }
 }
 
 function viewDetailPakta(id) {

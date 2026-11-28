@@ -86,6 +86,16 @@ window.showLoading = function(show) {
     }
 };
 
+window.escapeHtml = function(text) {
+    if (text === null || text === undefined) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+};
+
 // Universal Mobile Tab Switcher (Formulir vs Pratinjau Kertas A4)
 window.switchMobileTab = function(tab) {
     document.querySelectorAll('.mobile-tab-btn').forEach(function(b) {
