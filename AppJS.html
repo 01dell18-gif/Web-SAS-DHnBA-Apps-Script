@@ -578,7 +578,7 @@ window.initPublicMobileNav = function() {
   var homeHref = (baseUrl || '') + '?page=index';
   bottomNav.innerHTML =
     '<button type="button" class="public-bottom-nav-item' + (isSubMenuActive ? ' active' : '') + '" id="btnPublicNavMenu" aria-expanded="false" onclick="togglePublicMobileDrawer(event)">' +
-      '<i class="bi bi-three-dots-vertical"></i>' +
+      '<i class="bi bi-list"></i>' +
       '<span>Menu</span>' +
     '</button>' +
     '<a href="' + homeHref + '" target="_top" onclick="closePublicMobileDrawer(); navigateTo(\'index\'); return false;" class="public-bottom-nav-item' + (isHome ? ' active' : '') + '">' +

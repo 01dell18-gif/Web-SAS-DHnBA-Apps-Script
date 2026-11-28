@@ -149,7 +149,7 @@
                 <i class="bi bi-info-circle"></i>
                 <span>Versi Web</span>
             </span>
-            <span class="sidebar-version-tag"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.version) ? appVersion.version : 'v1.6.1' ?></span>
+            <span class="sidebar-version-tag"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.version) ? appVersion.version : 'v1.6.2' ?></span>
         </button>
     </div>
 </aside>
@@ -179,50 +179,45 @@
 
 <!-- Popup Minimalis Informasi Versi Web -->
 <div id="modalAppVersionInfo" class="custom-modal" onclick="if(event.target === this) closeAppVersionModal();" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000001; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(2px);">
-    <div style="background: #ffffff; width: 100%; max-width: 340px; border-radius: 12px; padding: 1rem 1.15rem; box-shadow: 0 18px 36px rgba(15, 23, 42, 0.22); border: 1px solid #e2e8f0; animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9;">
+    <div style="background: #ffffff; width: 100%; max-width: 360px; border-radius: 12px; padding: 1rem 1.15rem; box-shadow: 0 18px 36px rgba(15, 23, 42, 0.22); border: 1px solid #e2e8f0; animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 0.65rem; border-bottom: 1px solid #f1f5f9;">
             <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
                 <div style="width: 34px; height: 34px; border-radius: 9px; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
                     <i class="bi bi-layers-fill"></i>
                 </div>
                 <div style="min-width: 0;">
-                    <div style="font-size: 0.88rem; font-weight: 700; color: #0f172a; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <div style="font-size: 0.86rem; font-weight: 700; color: #0f172a; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         <?= (typeof appVersion !== 'undefined' && appVersion && appVersion.appName) ? appVersion.appName : 'Sistem Administrasi Ujian (SAS)' ?>
                     </div>
-                    <div style="margin-top: 2px;">
-                        <span class="sidebar-version-tag"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.version) ? appVersion.version : 'v1.6.1' ?></span>
+                    <div style="margin-top: 3px; display: flex; align-items: center; gap: 6px;">
+                        <span class="sidebar-version-tag"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.version) ? appVersion.version : 'v1.6.2' ?></span>
+                        <span style="font-size: 0.7rem; color: #64748b;"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.releaseDate) ? appVersion.releaseDate : '28 November 2026' ?></span>
                     </div>
                 </div>
             </div>
             <button type="button" onclick="closeAppVersionModal()" aria-label="Tutup" style="background: none; border: none; color: #94a3b8; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 2px 4px; border-radius: 6px;">&times;</button>
         </div>
 
-        <div style="margin: 0.55rem 0 0.75rem 0;">
-            <div class="app-version-row">
-                <span style="color: #64748b;">Versi</span>
-                <strong style="color: #0f172a;"><?= (typeof appVersion !== 'undefined' && appVersion) ? (appVersion.version + ' (' + appVersion.build + ')') : 'v1.6.1 (Build 61)' ?></strong>
+        <? var verUpdates = (typeof appVersion !== 'undefined' && appVersion && Array.isArray(appVersion.updates)) ? appVersion.updates : ['Peningkatan stabilitas & tampilan sistem.']; ?>
+        <div style="margin: 0.65rem 0 0.75rem 0;">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 0.45rem;">
+                Yang Baru di Versi Ini:
             </div>
-            <div class="app-version-row">
-                <span style="color: #64748b;">Pembaruan</span>
-                <span style="color: #334155; font-weight: 600;"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.releaseDate) ? appVersion.releaseDate : '28 November 2026' ?></span>
-            </div>
-            <div class="app-version-row">
-                <span style="color: #64748b;">Instansi</span>
-                <span style="color: #334155; font-weight: 600; text-align: right; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= (settings && settings.nama_sekolah) ? settings.nama_sekolah : 'SMK NEGERI FYJ CHANNEL' ?></span>
-            </div>
-            <div class="app-version-row">
-                <span style="color: #64748b;">Platform</span>
-                <span style="color: #334155; font-weight: 600;"><?= (typeof appVersion !== 'undefined' && appVersion && appVersion.platform) ? appVersion.platform : 'Google Apps Script Cloud' ?></span>
-            </div>
-            <div class="app-version-row">
-                <span style="color: #64748b;">Status</span>
-                <span style="color: #15803d; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block;"></span> Aktif &amp; Stabil
-                </span>
-            </div>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.42rem; max-height: 220px; overflow-y: auto;">
+                <? for (var ui = 0; ui < verUpdates.length; ui++) { ?>
+                <li style="display: flex; align-items: flex-start; gap: 7px; font-size: 0.78rem; line-height: 1.45; color: #334155;">
+                    <i class="bi bi-check2-circle" style="color: #16a34a; font-size: 0.88rem; margin-top: 1px; flex-shrink: 0;"></i>
+                    <span><?= verUpdates[ui] ?></span>
+                </li>
+                <? } ?>
+            </ul>
         </div>
 
-        <div style="display: flex; justify-content: flex-end;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 0.6rem; border-top: 1px solid #f1f5f9;">
+            <span style="font-size: 0.72rem; color: #64748b; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block;"></span>
+                <?= (typeof appVersion !== 'undefined' && appVersion && appVersion.build) ? appVersion.build : 'Build 63' ?> &bull; Aktif
+            </span>
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeAppVersionModal()" style="padding: 4px 14px; font-size: 0.78rem;">Tutup</button>
         </div>
     </div>

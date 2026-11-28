@@ -552,7 +552,8 @@ a:hover {
     .public-mobile-drawer {
         position: fixed !important;
         top: 0 !important;
-        right: 0 !important;
+        left: 0 !important;
+        right: auto !important;
         bottom: 0 !important;
         width: 275px !important;
         max-width: 82vw !important;
@@ -564,7 +565,7 @@ a:hover {
         padding: 0 !important;
         margin: 0 !important;
         box-shadow: none !important;
-        transform: translateX(100%) !important;
+        transform: translateX(-100%) !important;
         visibility: hidden !important;
         pointer-events: none !important;
         transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease !important;
@@ -574,7 +575,7 @@ a:hover {
         transform: translateX(0) !important;
         visibility: visible !important;
         pointer-events: auto !important;
-        box-shadow: -10px 0 35px rgba(15, 23, 42, 0.22) !important;
+        box-shadow: 10px 0 35px rgba(15, 23, 42, 0.22) !important;
     }
 
     .public-drawer-header {

@@ -26,11 +26,18 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.1',
-  build: 'Build 61',
+  version: 'v1.6.2',
+  build: 'Build 63',
   releaseDate: '28 November 2026',
   platform: 'Google Apps Script Cloud',
-  appName: 'Sistem Administrasi Ujian (SAS)'
+  appName: 'Sistem Administrasi Ujian (SAS)',
+  updates: [
+    'Pratinjau kertas A4 otomatis pas layar penuh tanpa terpotong di desktop & mobile.',
+    'Kop surat berbasis Base64 agar tampil stabil di pratinjau, cetak, dan ekspor PDF.',
+    'Formulir & Arsip Pakta Integritas (Pengawas & Panitia) dengan ekspor PDF ke Google Drive dan arsip popup publik.',
+    'Navigasi bawah mobile web publik ringkas (Menu, Beranda, Admin) dengan drawer menu dari sisi kiri.',
+    'Info versi web & catatan pembaruan langsung pada panel sidebar admin.'
+  ]
 };
 
 /**
