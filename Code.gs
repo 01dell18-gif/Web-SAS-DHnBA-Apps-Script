@@ -419,6 +419,8 @@ function invalidateCaches() {
   try {
     var keys = [
       'sas_settings_map',
+      'sas_kop_base64',
+      'sas_logo_base64',
       'sas_seeded_flag',
       'sas_initial_data_bundle',
       'sas_initial_data_bundle_chunks',
@@ -1157,6 +1159,40 @@ function convertDriveUrlToThumbnail(url) {
   return url;
 }
 
+function getAssetBase64(urlOrId) {
+  if (!urlOrId || typeof urlOrId !== 'string') return '';
+  urlOrId = urlOrId.trim();
+  if (urlOrId.indexOf('data:image/') === 0) return urlOrId;
+
+  var fileId = '';
+  var match = urlOrId.match(/[?&]id=([a-zA-Z0-9_-]+)/) || urlOrId.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || urlOrId.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (match && match[1]) {
+    fileId = match[1];
+  } else if (/^[a-zA-Z0-9_-]{25,}$/.test(urlOrId)) {
+    fileId = urlOrId;
+  }
+
+  try {
+    var blob = null;
+    if (fileId) {
+      try {
+        blob = DriveApp.getFileById(fileId).getBlob();
+      } catch (eDrive) {
+        blob = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + fileId).getBlob();
+      }
+    } else if (urlOrId.indexOf('http') === 0) {
+      blob = UrlFetchApp.fetch(urlOrId).getBlob();
+    }
+    if (blob) {
+      var contentType = blob.getContentType() || 'image/png';
+      return 'data:' + contentType + ';base64,' + Utilities.base64Encode(blob.getBytes());
+    }
+  } catch (e) {
+    Logger.log('getAssetBase64 error: ' + e.message);
+  }
+  return '';
+}
+
 function getDefaultSettingsRows() {
   return [
     // 1. Kop Surat Dokumen Resmi A4
@@ -1386,6 +1422,27 @@ function getSettingsMap() {
     logoImg = convertDriveUrlToThumbnail(logoImg);
     map.school_logo = logoImg;
     map.logo_path = logoImg;
+
+    // Cache base64 representations for instant client-side rendering & CORS-free PDF export
+    var cachedKopB64 = getScriptCacheJson('sas_kop_base64');
+    if (cachedKopB64 && typeof cachedKopB64 === 'string' && cachedKopB64.indexOf('data:image/') === 0) {
+      map.kop_base64 = cachedKopB64;
+    } else {
+      map.kop_base64 = getAssetBase64(kopImg);
+      if (map.kop_base64) {
+        putScriptCacheJson('sas_kop_base64', map.kop_base64, 21600);
+      }
+    }
+
+    var cachedLogoB64 = getScriptCacheJson('sas_logo_base64');
+    if (cachedLogoB64 && typeof cachedLogoB64 === 'string' && cachedLogoB64.indexOf('data:image/') === 0) {
+      map.logo_base64 = cachedLogoB64;
+    } else {
+      map.logo_base64 = getAssetBase64(logoImg);
+      if (map.logo_base64) {
+        putScriptCacheJson('sas_logo_base64', map.logo_base64, 21600);
+      }
+    }
 
     // Academic years parsing
     var defaultYears = ['2026/2027', '2027/2028'];
