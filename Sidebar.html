@@ -82,6 +82,29 @@
         </div>
     </div>
 
+    <!-- GRUP: PAKTA INTEGRITAS -->
+    <? var isPaktaActive = (typeof currentPage !== 'undefined' && ['pakta-integritas', 'arsip-pakta-integritas'].indexOf(currentPage) !== -1); ?>
+    <div class="sidebar-nav-group <?= isPaktaActive ? 'is-open' : '' ?>" id="groupPaktaIntegritas">
+        <button type="button" class="sidebar-group-header <?= isPaktaActive ? 'has-active' : '' ?>" onclick="toggleSidebarGroup(this, event)">
+            <span class="group-header-left">
+                <i class="group-icon bi bi-shield-check"></i>
+                <span class="group-title">Pakta Integritas</span>
+            </span>
+            <i class="group-arrow bi bi-caret-down-fill"></i>
+        </button>
+        <div class="sidebar-group-sub">
+            <div class="sidebar-tree-line"></div>
+            <a href="<?= appUrl ?>?page=pakta-integritas" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="sidebar-sub-item <?= (currentPage === 'pakta-integritas') ? 'active' : '' ?>">
+                <span class="sidebar-sub-bullet"></span>
+                <span class="sidebar-sub-text">Formulir Pakta Integritas</span>
+            </a>
+            <a href="<?= appUrl ?>?page=arsip-pakta-integritas" target="_top" onclick="navigateTo('arsip-pakta-integritas'); return false;" class="sidebar-sub-item <?= (currentPage === 'arsip-pakta-integritas') ? 'active' : '' ?>">
+                <span class="sidebar-sub-bullet"></span>
+                <span class="sidebar-sub-text">Arsip Pakta Integritas</span>
+            </a>
+        </div>
+    </div>
+
     <!-- GRUP 3: PENGATURAN SISTEM (ADMIN & OPERATOR) -->
     <div id="sidebarAdminSettingsGroup">
         <? var isSettingsActive = (typeof currentPage !== 'undefined' && ['template', 'pengaturan', 'users', 'profil'].indexOf(currentPage) !== -1); ?>

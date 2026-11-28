@@ -52,6 +52,9 @@ Berikut adalah rekapitulasi seluruh tombol aksi di aplikasi, fungsinya, dan lemb
 | **Template Ujian** (`AdminTemplate`) | **Simpan Template Baru** | Menyimpan template ujian baru ke basis data | Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`) |
 | **Template Ujian** (`AdminTemplate`) | **Aktifkan Template** | Menjadikan template default di Daftar Hadir & BA | Sheet `TemplateUjian` & Sheet `Pengaturan` |
 | **Template Ujian** (`AdminTemplate`) | **Hapus Template** | Menghapus template ujian dari daftar | Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`) |
+| **Pakta Integritas** (`PaktaIntegritas`) | **Simpan & Download Pakta (PDF)** | Menghasilkan PDF A4 resmi, unggah otomatis ke Google Drive, & catat link di DB | Sheet `PaktaIntegritas` (`SHEET_NAMES.PAKTA_INTEGRITAS`) & Google Drive |
+| **Arsip Pakta** (`AdminArsipPaktaIntegritas`) | **Buka File di Drive** | Membuka dan mengunduh berkas PDF pakta integritas langsung dari Google Drive | Google Drive via `drive_file_url` |
+| **Arsip Pakta** (`AdminArsipPaktaIntegritas`) | **Ekspor Rekap Excel / Hapus** | Backup daftar pakta ke Excel (.xlsx) atau hapus berkas (termasuk di Drive) | Sheet `PaktaIntegritas` & Google Drive |
 | **Pengaturan** (`AdminPengaturan`) | **Perbarui Seluruh Pengaturan Sistem** | Menyimpan identitas sekolah, kop surat, logo, folder Drive, tahun ajaran, & `web_app_url` | Sheet `Pengaturan` (`SHEET_NAMES.SETTINGS`) |
 | **Pengaturan** (`AdminPengaturan`) | **Deteksi URL Deploy** | Mengambil otomatis link `/exec` aktif ke kolom `web_app_url` (simpan agar masuk database) | Kolom input -> Sheet `Pengaturan` |
 | **Pengaturan** (`AdminPengaturan`) | **Hubungkan & Ganti Database** | Validasi akses & pindah koneksi ke Google Spreadsheet lain tanpa edit `Code.gs` | `CUSTOM_SPREADSHEET_ID` (`ScriptProperties`) |

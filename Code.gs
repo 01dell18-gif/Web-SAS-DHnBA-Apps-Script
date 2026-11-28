@@ -20,7 +20,8 @@ var SHEET_NAMES = {
   ABSENSI: 'Absensi',
   BERITA_ACARA: 'BeritaAcara',
   USERS: 'Users',
-  LOGS: 'ActivityLogs'
+  LOGS: 'ActivityLogs',
+  PAKTA_INTEGRITAS: 'PaktaIntegritas'
 };
 
 /**
@@ -165,6 +166,8 @@ function doGet(e) {
       'rekap-kehadiran': 'AdminRekapKehadiran',
       'admin-absensi': 'AdminArsipAbsensi',
       'admin-berita-acara': 'AdminArsipBeritaAcara',
+      'pakta-integritas': 'PaktaIntegritas',
+      'arsip-pakta-integritas': 'AdminArsipPaktaIntegritas',
       'rekonsiliasi': 'AdminRekonsiliasi',
       'template': 'AdminTemplate',
       'pengaturan': 'AdminPengaturan',
@@ -172,6 +175,7 @@ function doGet(e) {
       'profil': 'AdminProfil',
       'preview': 'Preview',
       // Backward Compatibility & Full Aliases
+      'admin-pakta-integritas': 'AdminArsipPaktaIntegritas',
       'admin-arsip': 'AdminArsipAbsensi',
       'admin-kelas': 'AdminKelas',
       'admin-siswa': 'AdminSiswa',
@@ -355,7 +359,8 @@ function getSheet(sheetName) {
       'Siswa': ['Students', 'DataSiswa'],
       'Guru': ['Teachers', 'DataGuru'],
       'Absensi': ['ArsipAbsensi', 'DaftarHadir'],
-      'BeritaAcara': ['ArsipBeritaAcara']
+      'BeritaAcara': ['ArsipBeritaAcara'],
+      'PaktaIntegritas': ['Pakta_Integritas', 'Pakta', 'Integritas']
     };
     if (aliases[sheetName]) {
       for (var a = 0; a < aliases[sheetName].length; a++) {
@@ -419,7 +424,8 @@ function invalidateCaches() {
       'sas_tbl_' + SHEET_NAMES.USERS,
       'sas_tbl_' + SHEET_NAMES.ABSENSI,
       'sas_tbl_' + SHEET_NAMES.BERITA_ACARA,
-      'sas_tbl_' + SHEET_NAMES.LOGS
+      'sas_tbl_' + SHEET_NAMES.LOGS,
+      'sas_tbl_' + SHEET_NAMES.PAKTA_INTEGRITAS
     ];
     CacheService.getScriptCache().removeAll(keys);
   } catch (e) {}
@@ -928,6 +934,11 @@ function ensureSheetHasInitialData(sheetName, sheet) {
       sheet.getRange(1, 1, 1, logHeaders.length).setFontWeight('bold');
       var now = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm:ss');
       sheet.getRange(2, 1, 1, logHeaders.length).setValues([[1, now, 'SYSTEM_INIT', 'Inisialisasi basis data SAS berhasil', 'System']]);
+    } else if (sheetName === SHEET_NAMES.PAKTA_INTEGRITAS) {
+      var piHeaders = ['id', 'jenis_pakta', 'nama_lengkap', 'nip', 'jabatan', 'tahun_ajaran', 'semester', 'tanggal_pernyataan', 'drive_file_id', 'drive_file_url', 'ttd_digital', 'created_at', 'updated_at'];
+      sheet.clear();
+      sheet.getRange(1, 1, 1, piHeaders.length).setValues([piHeaders]);
+      sheet.getRange(1, 1, 1, piHeaders.length).setFontWeight('bold');
     }
   } catch(e) {
     Logger.log('Error ensureSheetHasInitialData: ' + e);
@@ -1660,6 +1671,122 @@ function apiDeleteAllDocs() {
   apiDeleteAllBeritaAcara();
   logActivity('CLEAR_ALL_DOCUMENTS', 'Mereset seluruh dokumen ujian (Daftar Hadir & Berita Acara)');
   return { success: true };
+}
+
+/**
+ * CRUD Endpoints: Pakta Integritas Ujian
+ */
+function apiSavePaktaIntegritas(payload) {
+  try {
+    if (!payload || !payload.nama_lengkap) {
+      return { success: false, message: 'Nama lengkap wajib diisi.' };
+    }
+
+    var folder = getDriveFolderArsip();
+    var driveFileId = '';
+    var driveFileUrl = '';
+    var jenisLabel = (payload.jenis_pakta === 'panitia') ? 'Panitia' : 'Pengawas';
+    var cleanNama = String(payload.nama_lengkap || 'Tanpa_Nama').replace(/[^a-zA-Z0-9_-]/g, '_');
+    var timestamp = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyyMMdd_HHmmss');
+    var fileName = 'Pakta_Integritas_' + jenisLabel + '_' + cleanNama + '_' + timestamp + '.pdf';
+
+    if (payload.pdf_base64 && folder) {
+      try {
+        var base64Str = String(payload.pdf_base64);
+        if (base64Str.indexOf('base64,') !== -1) {
+          base64Str = base64Str.split('base64,')[1];
+        }
+        var bytes = Utilities.base64Decode(base64Str);
+        var blob = Utilities.newBlob(bytes, 'application/pdf', fileName);
+        var file = folder.createFile(blob);
+        try {
+          file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        } catch (eShare) {}
+        driveFileId = file.getId();
+        driveFileUrl = file.getUrl();
+      } catch (eDrive) {
+        Logger.log('Gagal menyimpan file PDF ke Google Drive: ' + eDrive.message);
+      }
+    }
+
+    var record = {
+      jenis_pakta: payload.jenis_pakta || 'pengawas',
+      nama_lengkap: String(payload.nama_lengkap).trim(),
+      nip: payload.nip ? String(payload.nip).trim() : '-',
+      jabatan: payload.jabatan ? String(payload.jabatan).trim() : (payload.jenis_pakta === 'panitia' ? 'Anggota' : 'Guru Pengawas'),
+      tahun_ajaran: payload.tahun_ajaran || '',
+      semester: payload.semester || '',
+      tanggal_pernyataan: payload.tanggal_pernyataan || Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd'),
+      drive_file_id: driveFileId,
+      drive_file_url: driveFileUrl,
+      ttd_digital: payload.ttd_digital || '',
+      created_at: Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm:ss')
+    };
+
+    var saved = insertRow(SHEET_NAMES.PAKTA_INTEGRITAS, record);
+    invalidateCaches();
+    logActivity('CREATE_PAKTA_INTEGRITAS', 'Menyimpan Pakta Integritas ' + record.jenis_pakta + ' an. ' + record.nama_lengkap);
+
+    return {
+      success: true,
+      id: saved.id,
+      driveFileUrl: driveFileUrl,
+      driveFileId: driveFileId,
+      message: 'Pakta integritas berhasil disimpan dan diarsipkan ke Google Drive!'
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan pakta integritas: ' + err.message };
+  }
+}
+
+function apiGetPaktaIntegritasArchives(filter) {
+  try {
+    var rows = readTable(SHEET_NAMES.PAKTA_INTEGRITAS) || [];
+    rows.sort(function(a, b) {
+      return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
+    });
+    return { success: true, data: rows };
+  } catch (err) {
+    return { success: false, message: err.message, data: [] };
+  }
+}
+
+function apiDeletePaktaIntegritas(id) {
+  try {
+    var rows = readTable(SHEET_NAMES.PAKTA_INTEGRITAS) || [];
+    var row = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i].id) === String(id)) {
+        row = rows[i];
+        break;
+      }
+    }
+    if (row && row.drive_file_id) {
+      try {
+        DriveApp.getFileById(row.drive_file_id).setTrashed(true);
+      } catch (eDrive) {}
+    }
+    deleteRowById(SHEET_NAMES.PAKTA_INTEGRITAS, id);
+    invalidateCaches();
+    logActivity('DELETE_PAKTA_INTEGRITAS', 'Menghapus arsip Pakta Integritas ID #' + id);
+    return { success: true };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+function apiDeleteAllPaktaIntegritas() {
+  try {
+    truncateSheet(SHEET_NAMES.PAKTA_INTEGRITAS, [
+      'id', 'jenis_pakta', 'nama_lengkap', 'nip', 'jabatan', 'tahun_ajaran', 'semester',
+      'tanggal_pernyataan', 'drive_file_id', 'drive_file_url', 'ttd_digital', 'created_at', 'updated_at'
+    ]);
+    invalidateCaches();
+    logActivity('CLEAR_ALL_PAKTA_INTEGRITAS', 'Mereset seluruh data arsip Pakta Integritas');
+    return { success: true };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
 }
 
 /**
@@ -2663,10 +2790,11 @@ function setupSpreadsheetDatabase() {
   seedDefaultTemplate(getSheet(SHEET_NAMES.TEMPLATES));
   seedDefaultUsers(getSheet(SHEET_NAMES.USERS));
 
-  // Absensi & Berita Acara & Logs
+  // Absensi & Berita Acara & Logs & Pakta Integritas
   ensureSheetHasInitialData(SHEET_NAMES.ABSENSI, getSheet(SHEET_NAMES.ABSENSI));
   ensureSheetHasInitialData(SHEET_NAMES.BERITA_ACARA, getSheet(SHEET_NAMES.BERITA_ACARA));
   ensureSheetHasInitialData(SHEET_NAMES.LOGS, getSheet(SHEET_NAMES.LOGS));
+  ensureSheetHasInitialData(SHEET_NAMES.PAKTA_INTEGRITAS, getSheet(SHEET_NAMES.PAKTA_INTEGRITAS));
 
   invalidateCaches();
   Logger.log('Inisialisasi Database Berhasil Selesai pada: ' + ss.getUrl());

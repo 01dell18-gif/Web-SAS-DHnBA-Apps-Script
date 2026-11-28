@@ -111,6 +111,7 @@
         <li><a href="<?= appUrl ?>?page=index" target="_top" onclick="navigateTo('index'); return false;" class="nav-link active"><i class="bi bi-house"></i> Beranda</a></li>
         <li><a href="<?= appUrl ?>?page=absensi" target="_top" onclick="navigateTo('absensi'); return false;" class="nav-link"><i class="bi bi-clipboard-check"></i> Daftar Hadir</a></li>
         <li><a href="<?= appUrl ?>?page=berita-acara" target="_top" onclick="navigateTo('berita-acara'); return false;" class="nav-link"><i class="bi bi-file-earmark-text"></i> Berita Acara</a></li>
+        <li><a href="<?= appUrl ?>?page=pakta-integritas" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
         <li><a href="<?= appUrl ?>?page=arsip" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
         <li><a href="<?= appUrl ?>?page=dashboard" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
     </ul>
@@ -148,7 +149,19 @@
             </span>
         </a>
 
-        <!-- Pilihan 3: Arsip Pengawas -->
+        <!-- Pilihan 3: Pakta Integritas -->
+        <a href="<?= appUrl ?>?page=pakta-integritas" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="choice-card">
+            <div class="choice-icon-box">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <h2 class="choice-title">Pakta Integritas Ujian</h2>
+            <p class="choice-desc">Surat pernyataan integritas resmi Pengawas Ruang dan Panitia Pelaksana SAS berstandar A4 dengan live preview, tanda tangan digital, dan unduh PDF.</p>
+            <span class="btn btn-primary" style="width: 100%;">
+                Buka Formulir <i class="bi bi-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Pilihan 4: Arsip Pengawas -->
         <a href="<?= appUrl ?>?page=arsip" target="_top" onclick="navigateTo('arsip'); return false;" class="choice-card">
             <div class="choice-icon-box">
                 <i class="bi bi-archive"></i>
