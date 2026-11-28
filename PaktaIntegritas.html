@@ -132,6 +132,9 @@
             </div>
 
             <form id="formPaktaIntegritas" onsubmit="event.preventDefault();">
+                <input type="hidden" id="piTahunAjaran" value="<?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : '2026/2027' ?>">
+                <input type="hidden" id="piSemester" value="<?= (settings && settings.semester_aktif) ? settings.semester_aktif : 'Ganjil' ?>">
+
                 <!-- 1. PILIH PERAN -->
                 <div class="card" style="margin-bottom: 1rem;">
                     <div class="card-header">
@@ -344,7 +347,7 @@
 <?!= include('Modals'); ?>
 <?!= include('AppJS'); ?>
 
-<script type="text/template" id="serverDataPayload">
+<script type="application/json" id="serverDataPakta">
 <?!= (typeof serverData !== 'undefined' && serverData) ? JSON.stringify(serverData) : 'null' ?>
 </script>
 
@@ -468,9 +471,17 @@ function syncTtdToPreview() {
 
 function populateTeacherDatalist() {
     var teachers = [];
-    if (window.serverData && window.serverData.teachers) {
+    try {
+        var rawEl = document.getElementById('serverDataPakta');
+        if (rawEl && rawEl.textContent.trim()) {
+            var parsed = JSON.parse(rawEl.textContent.trim());
+            if (parsed && parsed.teachers) teachers = parsed.teachers;
+        }
+    } catch (e) {}
+
+    if (teachers.length === 0 && window.serverData && window.serverData.teachers) {
         teachers = window.serverData.teachers;
-    } else if (window.AppStore && window.AppStore.data && window.AppStore.data.teachers) {
+    } else if (teachers.length === 0 && window.AppStore && window.AppStore.data && window.AppStore.data.teachers) {
         teachers = window.AppStore.data.teachers;
     }
 
@@ -625,13 +636,15 @@ function handleSimpanPakta() {
         worker.outputPdf('datauristring').then(function(pdfDataUri) {
             // Also trigger local file download for user
             worker.save().then(function() {
+                var elTh = document.getElementById('piTahunAjaran');
+                var elSm = document.getElementById('piSemester');
                 var payload = {
                     jenis_pakta: currentRole,
                     nama_lengkap: nama,
                     nip: nip || '-',
                     jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
-                    tahun_ajaran: '<?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : "2026/2027" ?>',
-                    semester: '<?= (settings && settings.semester_aktif) ? settings.semester_aktif : "Ganjil" ?>',
+                    tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
+                    semester: (elSm ? elSm.value : 'Ganjil'),
                     tanggal_pernyataan: new Date().toISOString().split('T')[0],
                     pdf_base64: pdfDataUri,
                     ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
@@ -679,13 +692,15 @@ function fallbackPrintSave(err, nama, nip, jabatan, btn) {
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
     
+    var elTh = document.getElementById('piTahunAjaran');
+    var elSm = document.getElementById('piSemester');
     var payload = {
         jenis_pakta: currentRole,
         nama_lengkap: nama,
         nip: nip || '-',
         jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
-        tahun_ajaran: '<?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : "2026/2027" ?>',
-        semester: '<?= (settings && settings.semester_aktif) ? settings.semester_aktif : "Ganjil" ?>',
+        tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
+        semester: (elSm ? elSm.value : 'Ganjil'),
         tanggal_pernyataan: new Date().toISOString().split('T')[0],
         ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
     };

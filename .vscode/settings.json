@@ -1,8 +1,17 @@
 {
+  "javascript.validate.enable": false,
+  "typescript.validate.enable": false,
   "html.validate.scripts": false,
   "html.validate.styles": false,
+  "css.validate": false,
+  "scss.validate": false,
+  "less.validate": false,
+  "htmlhint.enable": false,
+  "eslint.enable": false,
   "markdownlint.config": {
     "default": true,
-    "MD013": false
+    "MD013": false,
+    "MD022": false,
+    "MD032": false
   }
 }

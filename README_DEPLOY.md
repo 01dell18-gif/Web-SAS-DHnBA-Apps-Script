@@ -211,6 +211,7 @@ Sistem (`getAppUrl()` di `Code.gs`) membaca URL aplikasi Web secara otomatis den
 Semua pengaturan link dan database kini bisa dikelola langsung dari **Menu Pengaturan > Bagian 5 (Database Relasional Google Spreadsheet & Link Deploy)** di tampilan web Admin:
 
 #### A. Mengatur Link Deploy Web App (`web_app_url`) via Web
+
 1. Login sebagai **Admin**, lalu buka menu **Pengaturan**.
 2. Gulir ke kotak **5. Database Relasional Google Spreadsheet & Link Deploy**.
 3. Pada kolom **Link Deploy Web App (`web_app_url`)**:
@@ -219,6 +220,7 @@ Semua pengaturan link dan database kini bisa dikelola langsung dari **Menu Penga
 4. Klik tombol **Perbarui Seluruh Pengaturan Sistem** agar tersimpan permanen ke sheet `Pengaturan`.
 
 #### B. Mengganti Target Database Google Spreadsheet Sewaktu-Waktu
+
 Jika suatu saat Anda ingin memindahkan database ke Google Spreadsheet lain (misalnya ganti tahun ajaran, pindah akun, atau memakai file database cadangan) **tanpa menyentuh kode `Code.gs`**:
 
 1. Siapkan Google Spreadsheet target dan pastikan akun Google pemilik Web App memiliki izin **Editor (Edit)** di Spreadsheet tersebut.
@@ -231,6 +233,7 @@ Jika suatu saat Anda ingin memindahkan database ke Google Spreadsheet lain (misa
 5. Jika ingin kembali ke database bawaan yang tertulis di `TARGET_SPREADSHEET_ID` (`Code.gs`), cukup klik tombol **Default**.
 
 > **Urutan Prioritas Database di `Code.gs` (`getSpreadsheet()`):**
+>
 > 1. Database Pilihan dari Menu Pengaturan (`CUSTOM_SPREADSHEET_ID` di `ScriptProperties`)
 > 2. Konstanta `TARGET_SPREADSHEET_ID` di `Code.gs`
 > 3. Spreadsheet aktif (*container-bound*) / `SPREADSHEET_ID` cadangan / buat file Spreadsheet baru otomatis.
