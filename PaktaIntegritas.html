@@ -237,7 +237,7 @@
 
         <!-- PANEL PRATINJAU KERTAS A4 (KANAN) -->
         <div class="panel-preview" id="panelPreview">
-            <div class="preview-sticky-wrap">
+            <div class="a4-wrapper preview-sticky-wrap">
                 <!-- Toolbar Inline -->
                 <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
                     <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading); display: flex; align-items: center; gap: 6px;">
@@ -748,85 +748,102 @@ function handleSimpanPakta() {
 
     var btn = document.getElementById('btnSimpanPakta');
     btn.disabled = true;
-    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Database & Mengunduh PDF...';
-    showLoading(true);
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Database & Membuat PDF...';
 
     var elTh = document.getElementById('piTahunAjaran');
     var elSm = document.getElementById('piSemester');
     var tempatVal = (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : 'Denpasar');
     var tglVal = (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : new Date().toISOString().split('T')[0]);
 
-    var payload = {
-        jenis_pakta: currentRole,
-        nama_lengkap: nama,
-        nip: nip || '-',
-        jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
-        tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
-        semester: (elSm ? elSm.value : 'Ganjil'),
-        tempat_cetak: tempatVal,
-        tanggal_pernyataan: tglVal,
-        ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
-    };
-
-    // 1. Simpan ke database Google Spreadsheet secara instan (ringan, andal, tanpa blocking)
-    google.script.run
-        .withSuccessHandler(function(res) {
-            showLoading(false);
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
-
-            if (res && res.success) {
-                showGlobalNotificationDialog(
-                    'Berhasil Disimpan & Diunduh',
-                    'Pakta Integritas atas nama <strong>' + escapeHtml(nama) + '</strong> berhasil disimpan ke database dan berkas PDF sedang diunduh ke perangkat Anda!',
-                    'success'
-                );
-            } else {
-                showGlobalNotificationDialog('Peringatan', 'Gagal mencatat ke server: ' + (res && res.message ? res.message : ''), 'warning');
-            }
-        })
-        .withFailureHandler(function(err) {
-            showLoading(false);
-            btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
-            showGlobalNotificationDialog('Peringatan', 'Gagal tersambung ke database Google: ' + (err.message || err), 'warning');
-        })
-        .apiSavePaktaIntegritas(payload);
-
-    // 2. Generate dan unduh PDF secara langsung (client-side) tanpa blocking
-    var element = document.getElementById('printableA4Area');
-    if (!element) return;
-
     var cleanNama = nama.replace(/[^a-zA-Z0-9_-]/g, '_');
     var fileBaseName = 'Pakta_Integritas_' + (currentRole === 'panitia' ? 'Panitia' : 'Pengawas') + '_' + cleanNama;
 
-    // Simpan transform asli (jika sedang dalam mode fit mobile)
+    var element = document.getElementById('printableA4Area');
+    if (!element) return;
+
     var origTransform = element.style.transform;
     var origMarginBottom = element.style.marginBottom;
     element.style.transform = 'none';
     element.style.marginBottom = '0px';
 
+    function sendPayload(pdfBase64) {
+        var payload = {
+            jenis_pakta: currentRole,
+            nama_lengkap: nama,
+            nip: nip || '-',
+            jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
+            tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
+            semester: (elSm ? elSm.value : 'Ganjil'),
+            tempat_cetak: tempatVal,
+            tanggal_pernyataan: tglVal,
+            ttd_digital: canvas ? canvas.toDataURL('image/png') : '',
+            pdf_base64: pdfBase64 || ''
+        };
+
+        google.script.run
+            .withSuccessHandler(function(res) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+
+                if (res && res.success) {
+                    var driveMsg = res.drive_url
+                        ? '<div style="margin-top: 10px;"><a href="' + res.drive_url + '" target="_blank" class="btn btn-primary btn-sm"><i class="bi bi-google"></i> Buka File PDF di Google Drive</a></div>'
+                        : '';
+                    showGlobalNotificationDialog(
+                        'Berhasil Disimpan & Diunduh',
+                        'Pakta Integritas atas nama <strong>' + escapeHtml(nama) + '</strong> berhasil disimpan ke database dan diarsipkan ke Google Drive!<br><br>Berkas PDF juga telah diunduh ke perangkat Anda.' + driveMsg,
+                        'success'
+                    );
+                } else {
+                    showGlobalNotificationDialog('Peringatan', 'Gagal mencatat ke server: ' + (res && res.message ? res.message : ''), 'warning');
+                }
+            })
+            .withFailureHandler(function(err) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Simpan & Download Pakta Integritas (PDF)';
+                showGlobalNotificationDialog('Peringatan', 'Gagal tersambung ke database Google: ' + (err.message || err), 'warning');
+            })
+            .apiSavePaktaIntegritas(payload);
+    }
+
     if (window.html2pdf) {
         var opt = {
-            margin: [6, 6, 6, 6],
+            margin: [6, 8, 6, 8],
             filename: fileBaseName + '.pdf',
             image: { type: 'jpeg', quality: 0.95 },
             html2canvas: { scale: 1.5, useCORS: true, logging: false },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
 
-        html2pdf().set(opt).from(element).save().then(function() {
+        html2pdf().set(opt).from(element).toPdf().get('pdf').then(function(pdfObj) {
             element.style.transform = origTransform;
             element.style.marginBottom = origMarginBottom;
+
+            var pdfDataUri = '';
+            try {
+                pdfDataUri = pdfObj.output('datauristring');
+            } catch (eUri) {
+                console.warn('Gagal generate datauristring:', eUri);
+            }
+
+            try {
+                pdfObj.save(fileBaseName + '.pdf');
+            } catch (eSave) {
+                console.warn('Gagal trigger save lokal:', eSave);
+            }
+
+            sendPayload(pdfDataUri);
         }).catch(function(pdfErr) {
             element.style.transform = origTransform;
             element.style.marginBottom = origMarginBottom;
             console.warn('html2pdf error, fallback to print:', pdfErr);
+            sendPayload('');
             window.print();
         });
     } else {
         element.style.transform = origTransform;
         element.style.marginBottom = origMarginBottom;
+        sendPayload('');
         window.print();
     }
 }

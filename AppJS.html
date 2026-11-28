@@ -78,6 +78,14 @@ if (document.readyState === 'loading') {
     completeNavigationProgress();
 }
 
+window.showLoading = function(show) {
+    if (show) {
+        showNavigationProgress();
+    } else {
+        completeNavigationProgress();
+    }
+};
+
 // Universal Mobile Tab Switcher (Formulir vs Pratinjau Kertas A4)
 window.switchMobileTab = function(tab) {
     document.querySelectorAll('.mobile-tab-btn').forEach(function(b) {
