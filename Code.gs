@@ -420,7 +420,19 @@ function invalidateCaches() {
     var keys = [
       'sas_settings_map',
       'sas_kop_base64',
+      'sas_kop_base64_chunks',
+      'sas_kop_base64_0',
+      'sas_kop_base64_1',
+      'sas_kop_base64_2',
+      'sas_kop_base64_3',
+      'sas_kop_base64_4',
       'sas_logo_base64',
+      'sas_logo_base64_chunks',
+      'sas_logo_base64_0',
+      'sas_logo_base64_1',
+      'sas_logo_base64_2',
+      'sas_logo_base64_3',
+      'sas_logo_base64_4',
       'sas_seeded_flag',
       'sas_initial_data_bundle',
       'sas_initial_data_bundle_chunks',
@@ -1159,6 +1171,38 @@ function convertDriveUrlToThumbnail(url) {
   return url;
 }
 
+function detectImageMimeFromBytes(bytes) {
+  if (!bytes || bytes.length < 12) return '';
+  var b0 = bytes[0] & 0xFF;
+  var b1 = bytes[1] & 0xFF;
+  var b2 = bytes[2] & 0xFF;
+  var b3 = bytes[3] & 0xFF;
+
+  // PNG: 89 50 4E 47
+  if (b0 === 0x89 && b1 === 0x50 && b2 === 0x4E && b3 === 0x47) {
+    return 'image/png';
+  }
+  // JPEG: FF D8 FF
+  if (b0 === 0xFF && b1 === 0xD8 && b2 === 0xFF) {
+    return 'image/jpeg';
+  }
+  // GIF: 47 49 46 38 ("GIF8")
+  if (b0 === 0x47 && b1 === 0x49 && b2 === 0x46 && b3 === 0x38) {
+    return 'image/gif';
+  }
+  // WebP: "RIFF" (52 49 46 46) at 0..3 and "WEBP" (57 45 42 50) at 8..11
+  if (b0 === 0x52 && b1 === 0x49 && b2 === 0x46 && b3 === 0x46) {
+    var b8 = bytes[8] & 0xFF;
+    var b9 = bytes[9] & 0xFF;
+    var b10 = bytes[10] & 0xFF;
+    var b11 = bytes[11] & 0xFF;
+    if (b8 === 0x57 && b9 === 0x45 && b10 === 0x42 && b11 === 0x50) {
+      return 'image/webp';
+    }
+  }
+  return '';
+}
+
 function getAssetBase64(urlOrId) {
   if (!urlOrId || typeof urlOrId !== 'string') return '';
   urlOrId = urlOrId.trim();
@@ -1172,25 +1216,101 @@ function getAssetBase64(urlOrId) {
     fileId = urlOrId;
   }
 
+  function tryBlobToDataUri(blob) {
+    if (!blob) return '';
+    try {
+      var bytes = blob.getBytes();
+      var detectedMime = detectImageMimeFromBytes(bytes);
+      if (detectedMime) {
+        return 'data:' + detectedMime + ';base64,' + Utilities.base64Encode(bytes);
+      }
+    } catch (e) {}
+    return '';
+  }
+
   try {
-    var blob = null;
     if (fileId) {
       try {
-        blob = DriveApp.getFileById(fileId).getBlob();
-      } catch (eDrive) {
-        blob = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + fileId).getBlob();
-      }
+        var driveBlob = DriveApp.getFileById(fileId).getBlob();
+        var res1 = tryBlobToDataUri(driveBlob);
+        if (res1) return res1;
+      } catch (eDrive) {}
+
+      try {
+        var thumbResp = UrlFetchApp.fetch('https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600', {
+          muteHttpExceptions: true,
+          followRedirects: true
+        });
+        if (thumbResp && thumbResp.getResponseCode() === 200) {
+          var res2 = tryBlobToDataUri(thumbResp.getBlob());
+          if (res2) return res2;
+        }
+      } catch (eThumb) {}
+
+      try {
+        var dlResp = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + fileId, {
+          muteHttpExceptions: true,
+          followRedirects: true
+        });
+        if (dlResp && dlResp.getResponseCode() === 200) {
+          var res3 = tryBlobToDataUri(dlResp.getBlob());
+          if (res3) return res3;
+        }
+      } catch (eDl) {}
     } else if (urlOrId.indexOf('http') === 0) {
-      blob = UrlFetchApp.fetch(urlOrId).getBlob();
-    }
-    if (blob) {
-      var contentType = blob.getContentType() || 'image/png';
-      return 'data:' + contentType + ';base64,' + Utilities.base64Encode(blob.getBytes());
+      var httpResp = UrlFetchApp.fetch(urlOrId, {
+        muteHttpExceptions: true,
+        followRedirects: true
+      });
+      if (httpResp && httpResp.getResponseCode() === 200) {
+        var resHttp = tryBlobToDataUri(httpResp.getBlob());
+        if (resHttp) return resHttp;
+      }
     }
   } catch (e) {
     Logger.log('getAssetBase64 error: ' + e.message);
   }
   return '';
+}
+
+function attachAssetBase64ToSettings(map) {
+  if (!map || typeof map !== 'object') return map;
+  var kopImg = map.kop_header || map.kop_image_path || '';
+  var logoImg = map.school_logo || map.logo_path || '';
+
+  if (!map.kop_base64 || String(map.kop_base64).indexOf('data:image/') !== 0) {
+    var cachedKopB64 = getLargeScriptCacheJson('sas_kop_base64');
+    if (cachedKopB64 && typeof cachedKopB64 === 'string' && cachedKopB64.indexOf('data:image/') === 0) {
+      map.kop_base64 = cachedKopB64;
+    } else if (kopImg) {
+      map.kop_base64 = getAssetBase64(kopImg);
+      if (map.kop_base64 && map.kop_base64.indexOf('data:image/') === 0) {
+        putLargeScriptCacheJson('sas_kop_base64', map.kop_base64, 21600);
+      } else {
+        map.kop_base64 = '';
+      }
+    } else {
+      map.kop_base64 = '';
+    }
+  }
+
+  if (!map.logo_base64 || String(map.logo_base64).indexOf('data:image/') !== 0) {
+    var cachedLogoB64 = getLargeScriptCacheJson('sas_logo_base64');
+    if (cachedLogoB64 && typeof cachedLogoB64 === 'string' && cachedLogoB64.indexOf('data:image/') === 0) {
+      map.logo_base64 = cachedLogoB64;
+    } else if (logoImg) {
+      map.logo_base64 = getAssetBase64(logoImg);
+      if (map.logo_base64 && map.logo_base64.indexOf('data:image/') === 0) {
+        putLargeScriptCacheJson('sas_logo_base64', map.logo_base64, 21600);
+      } else {
+        map.logo_base64 = '';
+      }
+    } else {
+      map.logo_base64 = '';
+    }
+  }
+
+  return map;
 }
 
 function getDefaultSettingsRows() {
@@ -1329,6 +1449,7 @@ function getSettingsMap() {
   // 1. Check high-speed ScriptCache (<5ms)
   var cached = getScriptCacheJson('sas_settings_map');
   if (cached && typeof cached === 'object' && cached.nama_sekolah) {
+    attachAssetBase64ToSettings(cached);
     _cachedSettingsMap = cached;
     return cached;
   }
@@ -1423,27 +1544,6 @@ function getSettingsMap() {
     map.school_logo = logoImg;
     map.logo_path = logoImg;
 
-    // Cache base64 representations for instant client-side rendering & CORS-free PDF export
-    var cachedKopB64 = getScriptCacheJson('sas_kop_base64');
-    if (cachedKopB64 && typeof cachedKopB64 === 'string' && cachedKopB64.indexOf('data:image/') === 0) {
-      map.kop_base64 = cachedKopB64;
-    } else {
-      map.kop_base64 = getAssetBase64(kopImg);
-      if (map.kop_base64) {
-        putScriptCacheJson('sas_kop_base64', map.kop_base64, 21600);
-      }
-    }
-
-    var cachedLogoB64 = getScriptCacheJson('sas_logo_base64');
-    if (cachedLogoB64 && typeof cachedLogoB64 === 'string' && cachedLogoB64.indexOf('data:image/') === 0) {
-      map.logo_base64 = cachedLogoB64;
-    } else {
-      map.logo_base64 = getAssetBase64(logoImg);
-      if (map.logo_base64) {
-        putScriptCacheJson('sas_logo_base64', map.logo_base64, 21600);
-      }
-    }
-
     // Academic years parsing
     var defaultYears = ['2026/2027', '2027/2028'];
     if (map.daftar_tahun_ajaran) {
@@ -1467,8 +1567,17 @@ function getSettingsMap() {
     if (!map.tempat_cetak) map.tempat_cetak = 'Denpasar';
     if (!map.format_tanggal_cetak) map.format_tanggal_cetak = 'd MMMM yyyy';
 
+    // Cache lightweight settings map without large base64 strings (< 100 KB limit)
+    var mapToCache = {};
+    for (var mk in map) {
+      if (map.hasOwnProperty(mk) && mk !== 'kop_base64' && mk !== 'logo_base64') {
+        mapToCache[mk] = map[mk];
+      }
+    }
+    putScriptCacheJson('sas_settings_map', mapToCache, 21600);
+
+    attachAssetBase64ToSettings(map);
     _cachedSettingsMap = map;
-    putScriptCacheJson('sas_settings_map', map, 21600);
     return map;
   } catch (e) {
     return {

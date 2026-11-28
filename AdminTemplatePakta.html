@@ -312,22 +312,22 @@
 
             <!-- KOLOM KANAN: PRATINJAU KERTAS A4 SIMULASI REAL-TIME -->
             <div>
-                <div class="card" style="margin-bottom: 1.25rem;">
+                <div class="card panel-preview" id="panelPreviewTemplate" style="margin-bottom: 1.25rem; display: block !important; height: auto !important; overflow: visible !important; background: #ffffff; border: 1px solid var(--border); padding: 0;">
                     <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
                         <span class="card-title"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4 (Live Simulation)</span>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleZoomSimulation(this)">
-                            <i class="bi bi-arrows-angle-expand"></i> Pas Lebar
+                        <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleZoomSimulation(this)">
+                            <i class="bi bi-aspect-ratio"></i> Pas Layar
                         </button>
                     </div>
-                    <div class="card-body" style="background: #e2e8f0; padding: 16px; overflow-x: auto; display: flex; justify-content: center;">
-                        <div id="simulatedA4Area" class="preview-paper a4-portrait" style="box-shadow: 0 4px 15px rgba(0,0,0,0.15); transform-origin: top center; transition: transform 0.2s;">
+                    <div class="card-body a4-wrapper" style="background: #e2e8f0; padding: 16px !important; overflow-x: auto; display: flex; flex-direction: column; align-items: center;">
+                        <div id="simulatedA4Area" class="a4-page" style="box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
                             <!-- KOP SURAT SEKOLAH -->
                             <div id="previewKopSurat" class="<?= (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) ? 'kop-surat-banner' : 'kop-surat' ?>">
                             <? if (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) { ?>
-                                <img referrerpolicy="no-referrer" src="<?= (settings && settings.kop_base64) ? settings.kop_base64 : (settings.kop_header || settings.kop_image_path) ?>" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                                <img referrerpolicy="no-referrer" src="<?= (settings && settings.kop_base64 && String(settings.kop_base64).indexOf('data:image/') === 0) ? settings.kop_base64 : (settings.kop_header || settings.kop_image_path) ?>" data-fallback="<?= (settings.kop_header || settings.kop_image_path) ?>" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
                             <? } else { ?>
                                 <div class="kop-logo">
-                                    <img referrerpolicy="no-referrer" src="<?= (settings && settings.logo_base64) ? settings.logo_base64 : ((settings && (settings.school_logo || settings.logo_path)) ? (settings.school_logo || settings.logo_path) : '') ?>" alt="Logo">
+                                    <img referrerpolicy="no-referrer" src="<?= (settings && settings.logo_base64 && String(settings.logo_base64).indexOf('data:image/') === 0) ? settings.logo_base64 : ((settings && (settings.school_logo || settings.logo_path)) ? (settings.school_logo || settings.logo_path) : '') ?>" data-fallback="<?= (settings && (settings.school_logo || settings.logo_path)) ? (settings.school_logo || settings.logo_path) : '' ?>" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Logo">
                                 </div>
                                 <div class="kop-text">
                                     <div class="kop-line-1"><?= (settings && settings.kop_baris_1) ? settings.kop_baris_1 : 'PEMERINTAH PROVINSI BALI' ?></div>
@@ -792,14 +792,8 @@ function updateLiveSimulation() {
 }
 
 function toggleZoomSimulation(btn) {
-    var area = document.getElementById('simulatedA4Area');
-    if (!area) return;
-    if (area.style.transform === 'scale(0.85)') {
-        area.style.transform = 'scale(1)';
-        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-contract"></i> Perkecil';
-    } else {
-        area.style.transform = 'scale(0.85)';
-        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-expand"></i> Pas Lebar';
+    if (window.toggleA4FitWidth) {
+        window.toggleA4FitWidth('panelPreviewTemplate', btn);
     }
 }
 
