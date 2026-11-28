@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.5',
-  build: 'Build 66',
+  version: 'v1.6.6',
+  build: 'Build 67',
   releaseDate: '28 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Penyelarasan posisi kiri/kanan dan padding A4 (15mm 20mm) pada ekspor PDF Pakta Integritas agar identik dengan Pratinjau.',
     'Perbaikan posisi margin atas dan pencegahan pemotongan tanda tangan saat ekspor PDF Pakta Integritas.',
     'Tampilan mobile Beranda lebih ringkas (grid 2 kolom proporsional) dan perbaikan cetak Kop Surat pada PDF Pakta Integritas.',
     'Tata letak Dashboard 2 kolom (Ringkasan Kelas & Log Aktivitas sejajar) serta refresh otomatis setelah bersihkan log.',

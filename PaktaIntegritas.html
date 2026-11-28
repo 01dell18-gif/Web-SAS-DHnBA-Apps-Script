@@ -880,7 +880,7 @@ function handleSimpanPakta() {
     clone.style.maxWidth = '210mm';
     clone.style.transform = 'none';
     clone.style.setProperty('margin', '0', 'important');
-    clone.style.padding = '10mm 16mm 12mm 16mm';
+    clone.style.padding = '15mm 20mm';
     clone.style.background = '#ffffff';
     clone.style.boxSizing = 'border-box';
     clone.style.display = 'block';
@@ -1057,6 +1057,8 @@ function handleSimpanPakta() {
                 scale: 2,
                 useCORS: true,
                 allowTaint: false,
+                x: 0,
+                y: 0,
                 scrollX: 0,
                 scrollY: 0,
                 windowWidth: 1200,
@@ -1067,7 +1069,21 @@ function handleSimpanPakta() {
         };
 
         requestAnimationFrame(function() {
-            html2pdf().set(opt).from(clone).toPdf().get('pdf').then(function(pdfObj) {
+            html2pdf().set(opt).from(clone).toContainer().then(function() {
+                if (this.prop && this.prop.overlay) {
+                    this.prop.overlay.style.width = '210mm';
+                    this.prop.overlay.style.minWidth = '210mm';
+                    this.prop.overlay.style.height = 'auto';
+                    this.prop.overlay.style.minHeight = '297mm';
+                    this.prop.overlay.style.overflow = 'visible';
+                }
+                if (this.prop && this.prop.container) {
+                    this.prop.container.style.margin = '0';
+                    this.prop.container.style.left = '0';
+                    this.prop.container.style.right = 'auto';
+                    this.prop.container.style.top = '0';
+                }
+            }).toPdf().get('pdf').then(function(pdfObj) {
                 cleanupClone();
 
                 var pdfDataUri = '';
