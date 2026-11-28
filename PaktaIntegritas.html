@@ -92,6 +92,43 @@
             border-top: 1px solid #e2e8f0;
             font-size: 0.8rem;
         }
+        @media (max-width: 768px) {
+            .role-selector-grid {
+                gap: 8px;
+            }
+            .role-card {
+                padding: 9px 10px;
+                gap: 8px;
+                border-radius: 8px;
+            }
+            .role-radio-circle {
+                width: 16px;
+                height: 16px;
+            }
+            .role-card.active .role-radio-circle::after {
+                width: 8px;
+                height: 8px;
+            }
+            .role-info .role-title {
+                font-size: 0.8rem;
+            }
+            .role-info .role-desc {
+                font-size: 0.7rem;
+                line-height: 1.25;
+            }
+            .signature-canvas-container canvas {
+                height: 120px;
+            }
+            .signature-toolbar {
+                padding: 6px 8px;
+                font-size: 0.72rem;
+            }
+            .modal-pakta-filter-grid {
+                grid-template-columns: 1fr !important;
+                padding: 0.75rem !important;
+                gap: 6px !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -359,7 +396,7 @@
         </div>
 
         <!-- Filter & Search Toolbar -->
-        <div style="padding:1rem 1.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:1fr 220px 180px; gap:10px; flex-shrink:0;">
+        <div class="modal-pakta-filter-grid" style="padding:1rem 1.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:1fr 220px 180px; gap:10px; flex-shrink:0;">
             <div>
                 <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Pencarian</label>
                 <input type="text" id="modalFilterKeyword" class="form-control" placeholder="Nama, NIP, jabatan..." oninput="filterModalPaktaTable()">

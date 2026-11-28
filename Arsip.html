@@ -5,6 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arsip Dokumen Ujian - <?= (settings && settings.nama_sekolah) ? settings.nama_sekolah : 'SMK NEGERI FYJ Channel' ?></title>
     <?!= include('StyleCSS'); ?>
+    <style>
+        .arsip-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .arsip-stat-card {
+            padding: 1rem;
+            text-align: center;
+        }
+        .arsip-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .arsip-stat-num {
+            font-size: 1.75rem;
+            font-weight: 800;
+        }
+        @media (max-width: 768px) {
+            .arsip-stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.45rem;
+                margin-bottom: 0.65rem;
+            }
+            .arsip-stat-card {
+                padding: 0.55rem 0.35rem !important;
+                margin-bottom: 0 !important;
+            }
+            .arsip-stat-label {
+                font-size: 0.63rem;
+                line-height: 1.2;
+            }
+            .arsip-stat-num {
+                font-size: 1.15rem;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -30,18 +69,18 @@
 
 <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
     <!-- Statistik Ringkasan -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-        <div class="card" style="padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">TOTAL SESI TERDATA</div>
-            <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary);" id="statTotalSesi">0</div>
+    <div class="arsip-stats-grid">
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">TOTAL SESI TERDATA</div>
+            <div class="arsip-stat-num" style="color: var(--primary);" id="statTotalSesi">0</div>
         </div>
-        <div class="card" style="padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">SESI LENGKAP (DH & BA)</div>
-            <div style="font-size: 1.75rem; font-weight: 800; color: #10b981;" id="statSesiLengkap">0</div>
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">SESI LENGKAP (DH & BA)</div>
+            <div class="arsip-stat-num" style="color: #10b981;" id="statSesiLengkap">0</div>
         </div>
-        <div class="card" style="padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">BELUM LENGKAP</div>
-            <div style="font-size: 1.75rem; font-weight: 800; color: #f59e0b;" id="statSesiBelum">0</div>
+        <div class="card arsip-stat-card">
+            <div class="arsip-stat-label">BELUM LENGKAP</div>
+            <div class="arsip-stat-num" style="color: #f59e0b;" id="statSesiBelum">0</div>
         </div>
     </div>
 

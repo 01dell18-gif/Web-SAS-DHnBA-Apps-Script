@@ -36,6 +36,21 @@
                 grid-template-columns: 1fr;
             }
         }
+        @media (max-width: 768px) {
+            .dash-top-header {
+                margin-bottom: 0.75rem !important;
+                gap: 0.5rem !important;
+            }
+            .dash-top-header h1 {
+                font-size: 1.15rem !important;
+            }
+            .dash-top-header p {
+                font-size: 0.74rem !important;
+            }
+            .dash-table-scroll {
+                max-height: 300px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -44,7 +59,7 @@
 <div class="admin-sidebar-layout">
     <?!= include('Sidebar'); ?>
     <main class="admin-main">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div class="dash-top-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
             <div>
                 <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Dashboard Sistem</h1>
                 <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Selamat datang di Pusat Kontrol Administrasi SAS SMK</p>
