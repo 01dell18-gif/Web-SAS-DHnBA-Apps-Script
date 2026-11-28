@@ -140,6 +140,9 @@ function navigateTo(page, params) {
     if (typeof window.closeAdminSidebar === 'function') {
         try { window.closeAdminSidebar(); } catch (e) {}
     }
+    if (typeof window.closePublicMobileDrawer === 'function') {
+        try { window.closePublicMobileDrawer(); } catch (e) {}
+    }
     showNavigationProgress();
     var baseUrl = getAppUrl();
     var query = '?page=' + encodeURIComponent(page);
@@ -507,6 +510,103 @@ window.toggleMobileNav = function(event) {
   var nav = document.getElementById('navLinks');
   if (nav) nav.classList.toggle('is-open');
 };
+
+window.closePublicMobileDrawer = function() {
+  document.body.classList.remove('public-drawer-open');
+  var btn = document.getElementById('btnPublicNavMenu');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+};
+
+window.togglePublicMobileDrawer = function(event) {
+  if (event) {
+    try { event.preventDefault(); event.stopPropagation(); } catch (e) {}
+  }
+  var isOpen = document.body.classList.toggle('public-drawer-open');
+  var btn = document.getElementById('btnPublicNavMenu');
+  if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  return false;
+};
+
+window.initPublicMobileNav = function() {
+  var publicHeader = document.querySelector('.navbar:not(.admin-navbar)');
+  var navLinks = document.getElementById('navLinks');
+  if (!publicHeader || !navLinks) return;
+  if (document.getElementById('publicBottomNav')) return;
+
+  var cp = String(window.CURRENT_PAGE || '').toLowerCase();
+  var isHome = (cp === '' || cp === 'index' || cp === 'landing' || cp === 'home');
+  var isSubMenuActive = (cp === 'absensi' || cp === 'berita-acara' || cp === 'pakta-integritas' || cp === 'arsip');
+  var baseUrl = (typeof getAppUrl === 'function') ? getAppUrl() : '';
+
+  var backdrop = document.createElement('div');
+  backdrop.className = 'public-drawer-backdrop';
+  backdrop.id = 'publicDrawerBackdrop';
+  backdrop.onclick = window.closePublicMobileDrawer;
+  document.body.appendChild(backdrop);
+
+  var drawer = document.createElement('aside');
+  drawer.className = 'public-mobile-drawer';
+  drawer.id = 'publicMobileDrawer';
+  drawer.setAttribute('aria-label', 'Menu Layanan Publik');
+  var drawerItems = [
+    { page: 'absensi', icon: 'bi-clipboard-check', label: 'Daftar Hadir' },
+    { page: 'berita-acara', icon: 'bi-file-earmark-text', label: 'Berita Acara' },
+    { page: 'pakta-integritas', icon: 'bi-shield-check', label: 'Pakta Integritas' },
+    { page: 'arsip', icon: 'bi-archive', label: 'Arsip Dokumen' }
+  ];
+  var linksHtml = drawerItems.map(function(item) {
+    var activeCls = (cp === item.page) ? ' active' : '';
+    var href = (baseUrl || '') + '?page=' + item.page;
+    return '<a href="' + href + '" target="_top" onclick="closePublicMobileDrawer(); navigateTo(\'' + item.page + '\'); return false;" class="public-drawer-link' + activeCls + '">' +
+      '<i class="bi ' + item.icon + '"></i>' +
+      '<span>' + item.label + '</span>' +
+      '</a>';
+  }).join('');
+
+  drawer.innerHTML =
+    '<div class="public-drawer-header">' +
+      '<div class="public-drawer-title"><i class="bi bi-grid-fill" style="color: var(--primary);"></i><span>Menu Layanan</span></div>' +
+      '<button type="button" class="public-drawer-close" onclick="closePublicMobileDrawer()" aria-label="Tutup Menu"><i class="bi bi-x-lg"></i></button>' +
+    '</div>' +
+    '<div class="public-drawer-body">' + linksHtml + '</div>';
+  document.body.appendChild(drawer);
+
+  var bottomNav = document.createElement('nav');
+  bottomNav.className = 'public-bottom-nav';
+  bottomNav.id = 'publicBottomNav';
+  bottomNav.setAttribute('aria-label', 'Navigasi Bawah Mobile');
+  var homeHref = (baseUrl || '') + '?page=index';
+  bottomNav.innerHTML =
+    '<button type="button" class="public-bottom-nav-item' + (isSubMenuActive ? ' active' : '') + '" id="btnPublicNavMenu" aria-expanded="false" onclick="togglePublicMobileDrawer(event)">' +
+      '<i class="bi bi-three-dots-vertical"></i>' +
+      '<span>Menu</span>' +
+    '</button>' +
+    '<a href="' + homeHref + '" target="_top" onclick="closePublicMobileDrawer(); navigateTo(\'index\'); return false;" class="public-bottom-nav-item' + (isHome ? ' active' : '') + '">' +
+      '<i class="bi bi-house"></i>' +
+      '<span>Beranda</span>' +
+    '</a>' +
+    '<button type="button" class="public-bottom-nav-item" onclick="closePublicMobileDrawer(); openAdminPortal();">' +
+      '<i class="bi bi-shield-lock"></i>' +
+      '<span>Admin</span>' +
+    '</button>';
+  document.body.appendChild(bottomNav);
+};
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', window.initPublicMobileNav);
+} else {
+  window.initPublicMobileNav();
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    window.closePublicMobileDrawer();
+  }
+});
+window.addEventListener('resize', function() {
+  if (window.innerWidth > 768) {
+    window.closePublicMobileDrawer();
+  }
+});
 
 // Global Cache & Storage Reset
 window.hapusCacheWeb = function(event) {

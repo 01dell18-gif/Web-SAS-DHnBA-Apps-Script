@@ -455,14 +455,17 @@ a:hover {
         display: none !important;
     }
 
-    /* Modern Mobile Bottom Navigation Bar (Web Publik) */
+    /* Mobile Public Web: Sembunyikan nav-links penuh, tampilkan 3-item bottom nav & right drawer */
     #navLinks,
     .navbar:not(.admin-navbar) .nav-links {
+        display: none !important;
+    }
+
+    .public-bottom-nav {
         position: fixed !important;
         bottom: 0 !important;
         left: 0 !important;
         right: 0 !important;
-        top: auto !important;
         width: 100% !important;
         height: 60px !important;
         background: #ffffff !important;
@@ -475,26 +478,11 @@ a:hover {
         padding: 0 !important;
         padding-bottom: env(safe-area-inset-bottom, 0px) !important;
         margin: 0 !important;
-        z-index: 99999 !important;
-        list-style: none !important;
+        z-index: 99990 !important;
     }
 
-    #navLinks li,
-    .navbar:not(.admin-navbar) .nav-links li {
+    .public-bottom-nav-item {
         flex: 1 1 0 !important;
-        width: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        list-style: none !important;
-    }
-
-    #navLinks .nav-link,
-    #navLinks .btn,
-    .navbar:not(.admin-navbar) .nav-links .nav-link,
-    .navbar:not(.admin-navbar) .nav-links .btn {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
@@ -515,14 +503,12 @@ a:hover {
         line-height: 1.1 !important;
         letter-spacing: -0.01em !important;
         white-space: nowrap !important;
-        transition: color 0.15s ease, background-color 0.15s ease !important;
+        cursor: pointer !important;
+        transition: all 0.15s ease !important;
         -webkit-tap-highlight-color: transparent !important;
     }
 
-    #navLinks .nav-link i,
-    #navLinks .btn i,
-    .navbar:not(.admin-navbar) .nav-links .nav-link i,
-    .navbar:not(.admin-navbar) .nav-links .btn i {
+    .public-bottom-nav-item i {
         font-size: 1.25rem !important;
         line-height: 1 !important;
         margin: 0 !important;
@@ -530,51 +516,160 @@ a:hover {
         transition: transform 0.15s ease !important;
     }
 
-    #navLinks .nav-link:hover,
-    #navLinks .btn:hover,
-    .navbar:not(.admin-navbar) .nav-links .nav-link:hover,
-    .navbar:not(.admin-navbar) .nav-links .btn:hover {
+    .public-bottom-nav-item:hover {
         color: var(--primary) !important;
         background: rgba(79, 70, 229, 0.04) !important;
     }
 
-    #navLinks .nav-link.active,
-    #navLinks .btn.active,
-    .navbar:not(.admin-navbar) .nav-links .nav-link.active,
-    .navbar:not(.admin-navbar) .nav-links .btn.active {
+    .public-bottom-nav-item.active {
         color: var(--primary) !important;
         font-weight: 700 !important;
     }
 
-    #navLinks .nav-link.active i,
-    #navLinks .btn.active i,
-    .navbar:not(.admin-navbar) .nav-links .nav-link.active i,
-    .navbar:not(.admin-navbar) .nav-links .btn.active i {
+    .public-bottom-nav-item.active i {
         color: var(--primary) !important;
         transform: translateY(-1px) scale(1.08) !important;
     }
 
-    #navLinks .nav-link:active,
-    #navLinks .btn:active,
-    .navbar:not(.admin-navbar) .nav-links .nav-link:active,
-    .navbar:not(.admin-navbar) .nav-links .btn:active {
-        background: rgba(79, 70, 229, 0.08) !important;
+    .public-drawer-backdrop {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(15, 23, 42, 0.45) !important;
+        backdrop-filter: blur(2px) !important;
+        -webkit-backdrop-filter: blur(2px) !important;
+        z-index: 99999 !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.25s ease !important;
     }
 
-    @media (max-width: 360px) {
-        #navLinks .nav-link,
-        #navLinks .btn,
-        .navbar:not(.admin-navbar) .nav-links .nav-link,
-        .navbar:not(.admin-navbar) .nav-links .btn {
-            font-size: 0.58rem !important;
-            padding: 4px 1px !important;
-        }
-        #navLinks .nav-link i,
-        #navLinks .btn i,
-        .navbar:not(.admin-navbar) .nav-links .nav-link i,
-        .navbar:not(.admin-navbar) .nav-links .btn i {
-            font-size: 1.15rem !important;
-        }
+    body.public-drawer-open .public-drawer-backdrop {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    .public-mobile-drawer {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 275px !important;
+        max-width: 82vw !important;
+        height: 100vh !important;
+        background: #ffffff !important;
+        z-index: 100000 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        transform: translateX(100%) !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease !important;
+    }
+
+    body.public-drawer-open .public-mobile-drawer {
+        transform: translateX(0) !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        box-shadow: -10px 0 35px rgba(15, 23, 42, 0.22) !important;
+    }
+
+    .public-drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+        flex-shrink: 0;
+    }
+
+    .public-drawer-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #0f172a;
+    }
+
+    .public-drawer-close {
+        background: transparent;
+        border: none;
+        color: #64748b;
+        font-size: 1.15rem;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .public-drawer-close:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .public-drawer-body {
+        padding: 0.85rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .public-drawer-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.7rem 0.85rem;
+        border-radius: 10px;
+        color: #334155;
+        text-decoration: none;
+        font-size: 0.88rem;
+        font-weight: 600;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .public-drawer-link i {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+    }
+
+    .public-drawer-link:hover {
+        background: #f8fafc;
+        color: var(--primary);
+        border-color: #e2e8f0;
+    }
+
+    .public-drawer-link.active {
+        background: #eef2ff;
+        color: var(--primary);
+        font-weight: 700;
+        border-color: #c7d2fe;
+    }
+
+    .public-drawer-link.active i {
+        background: var(--primary);
+        color: #ffffff;
     }
 
     /* Container & Content Spacing on Mobile */
@@ -1310,7 +1405,10 @@ textarea.form-control {
 
 .sidebar-mobile-header,
 .admin-sidebar-backdrop,
-.admin-bottom-nav {
+.admin-bottom-nav,
+.public-bottom-nav,
+.public-mobile-drawer,
+.public-drawer-backdrop {
     display: none;
 }
 
