@@ -849,6 +849,10 @@ function handleSimpanPakta() {
         return;
     }
 
+    // 1. Sinkronisasi penuh teks dan tanda tangan ke pratinjau DOM
+    updatePiLivePreview();
+    syncTtdToPreview();
+
     var btn = document.getElementById('btnSimpanPakta');
     btn.disabled = true;
     btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan ke Database & Membuat PDF...';
@@ -864,38 +868,54 @@ function handleSimpanPakta() {
     var element = document.getElementById('printableA4Area');
     if (!element) return;
 
-    // Simpan semua styling asli element sebelum dirender ke PDF
-    var origBoxShadow = element.style.boxShadow;
-    var origBorder = element.style.border;
-    var origBorderRadius = element.style.borderRadius;
-    var origMinHeight = element.style.minHeight;
-    var origWidth = element.style.width;
-    var origMaxWidth = element.style.maxWidth;
-    var origTransform = element.style.transform;
-    var origMarginBottom = element.style.marginBottom;
-    var origPadding = element.style.padding;
+    // 2. Clone elemen cetak ke wadah independen di body
+    // Ini menjamin dokumen TERLIHAT 100% dan BERDIMENSI NYATA (tidak terpengaruh mode tab mobile / display:none)
+    var clone = element.cloneNode(true);
+    clone.id = 'printableA4Area_pdf_clone';
+    clone.style.boxShadow = 'none';
+    clone.style.border = 'none';
+    clone.style.borderRadius = '0';
+    clone.style.minHeight = 'auto';
+    clone.style.width = '210mm';
+    clone.style.maxWidth = '210mm';
+    clone.style.transform = 'none';
+    clone.style.margin = '0 auto';
+    clone.style.padding = '12mm 15mm 12mm 15mm';
+    clone.style.background = '#ffffff';
+    clone.style.boxSizing = 'border-box';
+    clone.style.display = 'block';
+    clone.style.visibility = 'visible';
 
-    // Hilangkan border abu-abu layar & box-shadow agar tidak memotong / menyisakan garis di PDF
-    element.style.boxShadow = 'none';
-    element.style.border = 'none';
-    element.style.borderRadius = '0';
-    element.style.minHeight = 'auto';
-    element.style.width = '210mm';
-    element.style.maxWidth = '210mm';
-    element.style.transform = 'none';
-    element.style.marginBottom = '0px';
-    element.style.padding = '12mm 15mm 12mm 15mm';
+    // Salin gambar tanda tangan dan kop surat secara eksplisit agar data base64 terjamin utuh
+    var origPrevImg = element.querySelector('#prevImgTtd');
+    var clonePrevImg = clone.querySelector('#prevImgTtd');
+    if (origPrevImg && clonePrevImg && origPrevImg.src) {
+        clonePrevImg.src = origPrevImg.src;
+        clonePrevImg.style.display = 'block';
+    }
+    var origKopImg = element.querySelector('#previewKopSurat img');
+    var cloneKopImg = clone.querySelector('#previewKopSurat img');
+    if (origKopImg && cloneKopImg && origKopImg.src) {
+        cloneKopImg.src = origKopImg.src;
+        cloneKopImg.style.display = 'block';
+    }
 
-    function restoreElementStyles() {
-        element.style.boxShadow = origBoxShadow;
-        element.style.border = origBorder;
-        element.style.borderRadius = origBorderRadius;
-        element.style.minHeight = origMinHeight;
-        element.style.width = origWidth;
-        element.style.maxWidth = origMaxWidth;
-        element.style.transform = origTransform;
-        element.style.marginBottom = origMarginBottom;
-        element.style.padding = origPadding;
+    var wrapper = document.createElement('div');
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '0';
+    wrapper.style.top = '0';
+    wrapper.style.width = '210mm';
+    wrapper.style.zIndex = '-9999';
+    wrapper.style.opacity = '1';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.overflow = 'visible';
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    function cleanupClone() {
+        if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+        }
     }
 
     function sendPayload(pdfBase64) {
@@ -947,16 +967,13 @@ function handleSimpanPakta() {
                 scale: 2,
                 useCORS: true,
                 allowTaint: true,
-                logging: false,
-                scrollX: 0,
-                scrollY: 0,
-                windowWidth: 794
+                logging: false
             },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
 
-        html2pdf().set(opt).from(element).toPdf().get('pdf').then(function(pdfObj) {
-            restoreElementStyles();
+        html2pdf().set(opt).from(clone).toPdf().get('pdf').then(function(pdfObj) {
+            cleanupClone();
 
             var pdfDataUri = '';
             try {
@@ -973,13 +990,13 @@ function handleSimpanPakta() {
 
             sendPayload(pdfDataUri);
         }).catch(function(pdfErr) {
-            restoreElementStyles();
+            cleanupClone();
             console.warn('html2pdf error, fallback to print:', pdfErr);
             sendPayload('');
             window.print();
         });
     } else {
-        restoreElementStyles();
+        cleanupClone();
         sendPayload('');
         window.print();
     }
