@@ -365,15 +365,46 @@ onDocumentReady(function() {
     updatePiLivePreview();
 });
 
+function switchMobileTab(tab) {
+    document.querySelectorAll('.mobile-tab-btn').forEach(function(b) {
+        b.classList.remove('active');
+        if (b.getAttribute('data-tab') === tab) b.classList.add('active');
+    });
+    var formEl = document.getElementById('panelForm');
+    var prevEl = document.getElementById('panelPreview');
+    if (tab === 'form') {
+        if (formEl) formEl.style.display = 'block';
+        if (prevEl) prevEl.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        if (formEl) formEl.style.display = 'none';
+        if (prevEl) prevEl.style.display = 'block';
+        updatePiLivePreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+window.switchMobileTab = switchMobileTab;
+
+window.addEventListener('resize', function() {
+    if (window.innerWidth >= 1024) {
+        var pf = document.getElementById('panelForm');
+        var pp = document.getElementById('panelPreview');
+        if (pf) pf.style.display = '';
+        if (pp) pp.style.display = '';
+    }
+});
+
 function initCanvas() {
     canvas = document.getElementById('piCanvasTtd');
     if (!canvas) return;
     ctx = canvas.getContext('2d');
 
-    // Resize canvas based on client bounding box with DPR support
+    // Resize canvas based on client bounding box with DPR support & data preservation
     function resizeCanvas() {
         var rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
         var dpr = window.devicePixelRatio || 1;
+        var savedData = hasDrawn ? canvas.toDataURL('image/png') : null;
         canvas.width = rect.width * dpr;
         canvas.height = rect.height * dpr;
         ctx.scale(dpr, dpr);
@@ -381,6 +412,13 @@ function initCanvas() {
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = '#0f172a';
+        if (savedData) {
+            var img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0, rect.width, rect.height);
+            };
+            img.src = savedData;
+        }
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
