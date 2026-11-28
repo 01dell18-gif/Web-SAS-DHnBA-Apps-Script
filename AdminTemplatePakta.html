@@ -269,17 +269,24 @@
                                 <textarea id="tpl_teks_penutup" class="form-control" rows="3" oninput="updateLiveSimulation()">Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.</textarea>
                             </div>
 
-                            <!-- PENGATURAN LOKASI DAN FORMAT TANDA TANGAN (LOKASI & TANGGAL TTD) -->
-                            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-top: 1rem;">
-                                <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                                    <i class="bi bi-geo-alt-fill text-primary"></i> Pengaturan Lokasi & Teks Tanda Tangan
+                            <!-- PENGATURAN LOKASI DAN FORMAT TANDA TANGAN (LOKASI, TANGGAL & LABEL TTD) -->
+                            <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-top: 1rem;">
+                                <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-heading); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                                    <i class="bi bi-geo-alt-fill text-primary"></i> Pengaturan Lokasi, Tanggal & Teks Tanda Tangan
                                 </div>
-                                <div class="grid-2">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label class="form-label" for="tpl_tempat_cetak">Tempat / Kota Dokumen <span class="required">*</span></label>
                                         <input type="text" id="tpl_tempat_cetak" class="form-control" value="<?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Denpasar' ?>" required oninput="updateLiveSimulation()" placeholder="Contoh: Denpasar atau Semarapura">
                                         <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
-                                            Nama kota yang tercetak pada titi mangsa tanda tangan.
+                                            Nama kota penerbitan surat/dokumen.
+                                        </div>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" for="tpl_tanggal_surat">Tanggal Surat / Dokumen <span class="required">*</span></label>
+                                        <input type="text" id="tpl_tanggal_surat" class="form-control" value="[tanggal]" required oninput="updateLiveSimulation()" placeholder="Contoh: [tanggal] atau 28 November 2026">
+                                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                                            Ketik <code>[tanggal]</code> (otomatis hari ini) atau tanggal spesifik.
                                         </div>
                                     </div>
                                     <div class="form-group" style="margin-bottom: 0;">
@@ -410,6 +417,7 @@ const elSubjudul = document.getElementById('tpl_subjudul');
 const elPembuka = document.getElementById('tpl_teks_pembuka');
 const elPenutup = document.getElementById('tpl_teks_penutup');
 const elTempat = document.getElementById('tpl_tempat_cetak');
+const elTanggalSurat = document.getElementById('tpl_tanggal_surat');
 const elLabelTtd = document.getElementById('tpl_label_ttd');
 
 // Standard Fallbacks
@@ -432,6 +440,7 @@ const DEFAULT_TEMPLATES_PAKTA = {
 </ol>`,
         teks_penutup: 'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.',
         tempat_cetak: 'Denpasar',
+        tanggal_surat: '[tanggal]',
         label_ttd: 'Yang membuat pernyataan,'
     },
     panitia: {
@@ -450,6 +459,7 @@ const DEFAULT_TEMPLATES_PAKTA = {
 </ol>`,
         teks_penutup: 'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.',
         tempat_cetak: 'Denpasar',
+        tanggal_surat: '[tanggal]',
         label_ttd: 'Yang membuat pernyataan,'
     }
 };
@@ -496,6 +506,9 @@ onDocumentReady(function() {
     }
     if (elTempat) {
         elTempat.addEventListener('focus', function() { lastActiveField = elTempat; });
+    }
+    if (elTanggalSurat) {
+        elTanggalSurat.addEventListener('focus', function() { lastActiveField = elTanggalSurat; });
     }
     if (elLabelTtd) {
         elLabelTtd.addEventListener('focus', function() { lastActiveField = elLabelTtd; });
@@ -564,6 +577,7 @@ function saveCurrentFormToMemory() {
     var pPoin = wysiwygCanvas ? wysiwygCanvas.innerHTML.trim() : '';
     var pTutup = elPenutup ? elPenutup.value.trim() : '';
     var pTempat = elTempat ? elTempat.value.trim() : '';
+    var pTanggal = elTanggalSurat ? elTanggalSurat.value.trim() : '';
     var pLabel = elLabelTtd ? elLabelTtd.value.trim() : '';
 
     // Guard: only overwrite if there is actual content
@@ -573,6 +587,7 @@ function saveCurrentFormToMemory() {
     if (pPoin && pPoin !== '<br>' && pPoin !== '<p><br></p>') templatesPaktaData[jenis].poin_ikrar = wysiwygCanvas.innerHTML;
     if (pTutup) templatesPaktaData[jenis].teks_penutup = pTutup;
     if (pTempat) templatesPaktaData[jenis].tempat_cetak = pTempat;
+    if (pTanggal) templatesPaktaData[jenis].tanggal_surat = pTanggal;
     if (pLabel) templatesPaktaData[jenis].label_ttd = pLabel;
 }
 
@@ -608,6 +623,9 @@ function populateFormWithRole(role) {
 
     if (elTempat) {
         elTempat.value = (tpl.tempat_cetak && tpl.tempat_cetak.trim()) ? tpl.tempat_cetak : (def.tempat_cetak || 'Denpasar');
+    }
+    if (elTanggalSurat) {
+        elTanggalSurat.value = (tpl.tanggal_surat && tpl.tanggal_surat.trim()) ? tpl.tanggal_surat : (def.tanggal_surat || '[tanggal]');
     }
     if (elLabelTtd) {
         elLabelTtd.value = (tpl.label_ttd && tpl.label_ttd.trim()) ? tpl.label_ttd : (def.label_ttd || 'Yang membuat pernyataan,');
@@ -663,7 +681,7 @@ function toggleHtmlSourceMode() {
 }
 
 function insertPlaceholder(placeholder) {
-    if (lastActiveField && (lastActiveField === elJudul || lastActiveField === elSubjudul || lastActiveField === elPembuka || lastActiveField === elPenutup || lastActiveField === elTempat || lastActiveField === elLabelTtd)) {
+    if (lastActiveField && (lastActiveField === elJudul || lastActiveField === elSubjudul || lastActiveField === elPembuka || lastActiveField === elPenutup || lastActiveField === elTempat || lastActiveField === elTanggalSurat || lastActiveField === elLabelTtd)) {
         insertTextAtCursor(lastActiveField, placeholder);
         updateLiveSimulation();
         return;
@@ -710,11 +728,16 @@ function updateLiveSimulation() {
     var rawPoin = wysiwygCanvas ? wysiwygCanvas.innerHTML : '';
     var rawPenutup = elPenutup ? elPenutup.value : '';
     var rawTempat = elTempat ? elTempat.value.trim() : 'Denpasar';
+    var rawTanggal = elTanggalSurat ? elTanggalSurat.value.trim() : '[tanggal]';
     var rawLabelTtd = elLabelTtd ? elLabelTtd.value.trim() : 'Yang membuat pernyataan,';
 
     var thn = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.tahun_ajaran_aktif) || '2026/2027';
     var smt = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.semester_aktif) || 'Ganjil';
     var skh = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.nama_sekolah) || 'SMK NEGERI FYJ CHANNEL';
+
+    var today = new Date();
+    var bulanIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var todayDateStr = today.getDate() + ' ' + bulanIndo[today.getMonth()] + ' ' + today.getFullYear();
 
     function parseTokens(str) {
         if (!str) return '';
@@ -726,7 +749,7 @@ function updateLiveSimulation() {
             .replace(/\[nip\]/g, '198501012010011001')
             .replace(/\[jabatan\]/g, currentRole === 'panitia' ? 'Ketua Panitia' : 'Guru Pengawas')
             .replace(/\[tempat_cetak\]/g, rawTempat || 'Denpasar')
-            .replace(/\[tanggal\]/g, '28 November 2026');
+            .replace(/\[tanggal\]/g, todayDateStr);
     }
 
     var simJudul = document.getElementById('simJudul');
@@ -738,6 +761,7 @@ function updateLiveSimulation() {
     var simLabelJabatan = document.getElementById('simLabelJabatan');
     var simJabatan = document.getElementById('simJabatan');
     var simTempat = document.getElementById('simTempat');
+    var simTanggalTeks = document.getElementById('simTanggalTeks');
     var simLabelTtd = document.getElementById('simLabelTtd');
 
     if (simJudul) simJudul.textContent = parseTokens(rawJudul);
@@ -747,6 +771,16 @@ function updateLiveSimulation() {
     if (simTeksPenutup) simTeksPenutup.textContent = parseTokens(rawPenutup);
     if (simTempat) simTempat.textContent = parseTokens(rawTempat);
     if (simLabelTtd) simLabelTtd.textContent = parseTokens(rawLabelTtd);
+
+    if (simTanggalTeks) {
+        var displayDate = rawTanggal || '[tanggal]';
+        if (displayDate === '[tanggal]') {
+            displayDate = todayDateStr;
+        } else {
+            displayDate = parseTokens(displayDate);
+        }
+        simTanggalTeks.textContent = displayDate;
+    }
 
     if (currentRole === 'panitia') {
         if (simLabelJabatan) simLabelJabatan.textContent = 'Jabatan dalam panitia';
@@ -794,6 +828,7 @@ function handleSaveTemplatePakta(e) {
         poin_ikrar: wysiwygCanvas.innerHTML,
         teks_penutup: elPenutup.value.trim(),
         tempat_cetak: elTempat ? elTempat.value.trim() : 'Denpasar',
+        tanggal_surat: elTanggalSurat ? elTanggalSurat.value.trim() : '[tanggal]',
         label_ttd: elLabelTtd ? elLabelTtd.value.trim() : 'Yang membuat pernyataan,'
     };
 

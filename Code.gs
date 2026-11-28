@@ -900,7 +900,7 @@ function seedDefaultUsers(optSheet) {
 function seedDefaultTemplatePakta(optSheet) {
   var sheet = optSheet || getSheet(SHEET_NAMES.TEMPLATE_PAKTA);
   sheet.clear();
-  var headers = ['id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul', 'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'tempat_cetak', 'label_ttd', 'created_at', 'updated_at'];
+  var headers = ['id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul', 'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'tempat_cetak', 'tanggal_surat', 'label_ttd', 'created_at', 'updated_at'];
   ensureSheetDimensions(sheet, 10, headers.length + 2);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
@@ -916,6 +916,7 @@ function seedDefaultTemplatePakta(optSheet) {
     '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li><li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li><li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li><li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li><li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li><li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li><li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li></ol>',
     'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.',
     'Denpasar',
+    '[tanggal]',
     'Yang membuat pernyataan,',
     now,
     now
@@ -931,6 +932,7 @@ function seedDefaultTemplatePakta(optSheet) {
     '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li><li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li><li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li><li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li><li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li></ol>',
     'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.',
     'Denpasar',
+    '[tanggal]',
     'Yang membuat pernyataan,',
     now,
     now
@@ -938,6 +940,63 @@ function seedDefaultTemplatePakta(optSheet) {
 
   sheet.getRange(2, 1, 2, headers.length).setValues([defaultPengawas, defaultPanitia]);
   invalidateCaches();
+}
+
+function ensureTemplatePaktaColumns(optSheet) {
+  try {
+    var sheet = optSheet || getSheet(SHEET_NAMES.TEMPLATE_PAKTA);
+    if (!sheet) return;
+    var expectedHeaders = [
+      'id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul',
+      'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'tempat_cetak',
+      'tanggal_surat', 'label_ttd', 'created_at', 'updated_at'
+    ];
+    
+    var lastCol = sheet.getLastColumn();
+    if (lastCol === 0) {
+      seedDefaultTemplatePakta(sheet);
+      return;
+    }
+    
+    var currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
+    var missing = [];
+    expectedHeaders.forEach(function(eh) {
+      if (currentHeaders.indexOf(eh) === -1) {
+        missing.push(eh);
+      }
+    });
+    
+    if (missing.length > 0) {
+      ensureSheetDimensions(sheet, Math.max(sheet.getLastRow() + 5, 10), lastCol + missing.length + 2);
+      var startCol = lastCol + 1;
+      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
+      sheet.getRange(1, startCol, 1, missing.length).setFontWeight('bold');
+
+      var lastRow = sheet.getLastRow();
+      if (lastRow > 1) {
+        var numRows = lastRow - 1;
+        for (var m = 0; m < missing.length; m++) {
+          var colName = missing[m];
+          var defVal = '';
+          if (colName === 'tempat_cetak') defVal = 'Denpasar';
+          else if (colName === 'tanggal_surat') defVal = '[tanggal]';
+          else if (colName === 'label_ttd') defVal = 'Yang membuat pernyataan,';
+          if (defVal) {
+            var colIdx = startCol + m;
+            var vals = [];
+            for (var r = 0; r < numRows; r++) {
+              vals.push([defVal]);
+            }
+            sheet.getRange(2, colIdx, numRows, 1).setValues(vals);
+          }
+        }
+      }
+      SpreadsheetApp.flush();
+      delete _requestTableCache[SHEET_NAMES.TEMPLATE_PAKTA];
+    }
+  } catch (e) {
+    Logger.log('ensureTemplatePaktaColumns error: ' + e);
+  }
 }
 
 function ensureSheetHasInitialData(sheetName, sheet) {
@@ -1415,6 +1474,7 @@ function apiGetInitialData() {
     // 5b. Pakta Integritas Templates
     var templatesPakta = [];
     try {
+      ensureTemplatePaktaColumns();
       templatesPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
       var needsRepair = (!templatesPakta || templatesPakta.length === 0);
       if (!needsRepair) {
@@ -1873,6 +1933,7 @@ function apiDeleteAllPaktaIntegritas() {
  */
 function apiGetTemplatePaktaList() {
   try {
+    ensureTemplatePaktaColumns();
     var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
     var needsRepair = (!rows || rows.length === 0);
     if (!needsRepair) {
@@ -1899,6 +1960,7 @@ function apiSaveTemplatePakta(payload) {
     if (!payload || !payload.jenis_pakta) {
       return { success: false, message: 'Jenis pakta integritas wajib ditentukan.' };
     }
+    ensureTemplatePaktaColumns();
     var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
     var existingId = null;
     if (payload.id && parseInt(payload.id, 10) > 0) {
