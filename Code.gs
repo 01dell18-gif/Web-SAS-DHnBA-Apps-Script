@@ -900,7 +900,7 @@ function seedDefaultUsers(optSheet) {
 function seedDefaultTemplatePakta(optSheet) {
   var sheet = optSheet || getSheet(SHEET_NAMES.TEMPLATE_PAKTA);
   sheet.clear();
-  var headers = ['id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul', 'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'created_at', 'updated_at'];
+  var headers = ['id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul', 'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'tempat_cetak', 'label_ttd', 'created_at', 'updated_at'];
   ensureSheetDimensions(sheet, 10, headers.length + 2);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
@@ -915,6 +915,8 @@ function seedDefaultTemplatePakta(optSheet) {
     'Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) [semester] Tahun Ajaran [tahun_ajaran], dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:',
     '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li><li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li><li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li><li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li><li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li><li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li><li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li></ol>',
     'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.',
+    'Denpasar',
+    'Yang membuat pernyataan,',
     now,
     now
   ];
@@ -928,6 +930,8 @@ function seedDefaultTemplatePakta(optSheet) {
     'Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) [semester] sebagai berikut:',
     '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li><li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li><li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li><li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li><li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li></ol>',
     'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.',
+    'Denpasar',
+    'Yang membuat pernyataan,',
     now,
     now
   ];
@@ -1412,7 +1416,16 @@ function apiGetInitialData() {
     var templatesPakta = [];
     try {
       templatesPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
-      if (!templatesPakta || templatesPakta.length === 0) {
+      var needsRepair = (!templatesPakta || templatesPakta.length === 0);
+      if (!needsRepair) {
+        for (var p = 0; p < templatesPakta.length; p++) {
+          if (!templatesPakta[p].poin_ikrar || !String(templatesPakta[p].poin_ikrar).trim()) {
+            needsRepair = true;
+            break;
+          }
+        }
+      }
+      if (needsRepair) {
         seedDefaultTemplatePakta();
         delete _requestTableCache[SHEET_NAMES.TEMPLATE_PAKTA];
         templatesPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
@@ -1861,7 +1874,16 @@ function apiDeleteAllPaktaIntegritas() {
 function apiGetTemplatePaktaList() {
   try {
     var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
-    if (!rows || rows.length === 0) {
+    var needsRepair = (!rows || rows.length === 0);
+    if (!needsRepair) {
+      for (var r = 0; r < rows.length; r++) {
+        if (!rows[r].poin_ikrar || !String(rows[r].poin_ikrar).trim()) {
+          needsRepair = true;
+          break;
+        }
+      }
+    }
+    if (needsRepair) {
       seedDefaultTemplatePakta();
       delete _requestTableCache[SHEET_NAMES.TEMPLATE_PAKTA];
       rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];

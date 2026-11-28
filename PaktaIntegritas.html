@@ -184,6 +184,23 @@
                             <input type="text" id="pi_jabatan" class="form-control" placeholder="Contoh: Ketua Panitia / Sekretaris / Anggota" oninput="updatePiLivePreview()">
                             <small class="form-text text-muted">Tuliskan posisi/jabatan Anda dalam susunan panitia SAS.</small>
                         </div>
+
+                        <div class="grid-2" style="margin-top: 10px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="pi_tempat">
+                                    <i class="bi bi-geo-alt-fill text-primary"></i> Tempat / Kota Dokumen <span class="required">*</span>
+                                </label>
+                                <input type="text" id="pi_tempat" class="form-control" value="<?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Denpasar' ?>" required oninput="updatePiLivePreview()" placeholder="Contoh: Denpasar atau Semarapura">
+                                <small class="form-text text-muted">Nama kota yang tercetak pada titi mangsa.</small>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="pi_tanggal">
+                                    <i class="bi bi-calendar-event text-primary"></i> Tanggal Surat <span class="required">*</span>
+                                </label>
+                                <input type="text" id="pi_tanggal" class="form-control" value="" required oninput="updatePiLivePreview()" placeholder="Contoh: 28 November 2026">
+                                <small class="form-text text-muted">Tanggal penandatanganan pakta integritas.</small>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -295,8 +312,8 @@
 
                     <!-- TANDA TANGAN PIHAK PERNYATAAN -->
                     <div style="margin-top: 24px; float: right; width: 260px; text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 11pt; page-break-inside: avoid;">
-                        <div id="prevTitimangsa"><?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Semarapura' ?>, <span id="prevTanggalTeks">-</span></div>
-                        <div style="margin-bottom: 4px;">Yang membuat pernyataan,</div>
+                        <div id="prevTitimangsa"><span id="prevTempat"><?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Denpasar' ?></span>, <span id="prevTanggalTeks">-</span></div>
+                        <div id="prevLabelTtd" style="margin-bottom: 4px;">Yang membuat pernyataan,</div>
                         <div style="height: 75px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px;">
                             <img id="prevImgTtd" src="" alt="TTD" style="max-height: 70px; max-width: 190px; display: none;">
                             <div id="prevPlaceholderTtd" style="color: #94a3b8; font-style: italic; font-size: 9.5pt;">( Tanda Tangan Digital )</div>
@@ -587,6 +604,10 @@ function setDefaultDate() {
     var today = new Date();
     var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var dateStr = today.getDate() + ' ' + months[today.getMonth()] + ' ' + today.getFullYear();
+    var inputTgl = document.getElementById('pi_tanggal');
+    if (inputTgl && !inputTgl.value) {
+        inputTgl.value = dateStr;
+    }
     var prevDateEl = document.getElementById('prevTanggalTeks');
     if (prevDateEl) prevDateEl.textContent = dateStr;
 }
@@ -595,6 +616,8 @@ function updatePiLivePreview() {
     var nama = (document.getElementById('pi_nama') ? document.getElementById('pi_nama').value.trim() : '') || '-';
     var nip = (document.getElementById('pi_nip') ? document.getElementById('pi_nip').value.trim() : '') || '-';
     var jabatan = (document.getElementById('pi_jabatan') ? document.getElementById('pi_jabatan').value.trim() : '') || 'Anggota';
+    var tempat = (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : '') || 'Denpasar';
+    var tanggal = (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : '') || '-';
 
     var prevNama = document.getElementById('prevNama');
     var prevNip = document.getElementById('prevNip');
@@ -607,11 +630,16 @@ function updatePiLivePreview() {
     var prevTeksPembuka = document.getElementById('prevTeksPembuka');
     var prevPoinIkrar = document.getElementById('prevPoinIkrar');
     var prevTeksPenutup = document.getElementById('prevTeksPenutup');
+    var prevTempat = document.getElementById('prevTempat');
+    var prevTanggalTeks = document.getElementById('prevTanggalTeks');
+    var prevLabelTtd = document.getElementById('prevLabelTtd');
 
     if (prevNama) prevNama.textContent = (nama !== '-') ? nama : '-';
     if (prevNip) prevNip.textContent = (nip !== '-') ? nip : '-';
     if (prevNamaBawah) prevNamaBawah.textContent = (nama !== '-') ? nama : 'Nama';
     if (prevNipBawah) prevNipBawah.textContent = 'NIP. ' + ((nip !== '-') ? nip : '-');
+    if (prevTempat) prevTempat.textContent = tempat;
+    if (prevTanggalTeks) prevTanggalTeks.textContent = tanggal;
 
     if (currentRole === 'panitia') {
         if (prevLabelJabatan) prevLabelJabatan.textContent = 'Jabatan dalam panitia';
@@ -621,7 +649,8 @@ function updatePiLivePreview() {
         if (prevJabatan) prevJabatan.textContent = 'Guru Pengawas';
     }
 
-    var tpl = templatesPaktaData[currentRole] || DEFAULT_TEMPLATES_PAKTA[currentRole];
+    var def = DEFAULT_TEMPLATES_PAKTA[currentRole] || {};
+    var tpl = templatesPaktaData[currentRole] || def;
     var thn = (document.getElementById('piTahunAjaran') ? document.getElementById('piTahunAjaran').value : '2026/2027');
     var smt = (document.getElementById('piSemester') ? document.getElementById('piSemester').value : 'Ganjil');
 
@@ -632,14 +661,24 @@ function updatePiLivePreview() {
             .replace(/\[semester\]/g, smt)
             .replace(/\[nama\]/g, (nama !== '-') ? nama : 'Nama')
             .replace(/\[nip\]/g, (nip !== '-') ? nip : '-')
-            .replace(/\[jabatan\]/g, currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas');
+            .replace(/\[jabatan\]/g, currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas')
+            .replace(/\[tempat_cetak\]/g, tempat)
+            .replace(/\[tanggal\]/g, tanggal);
     }
 
-    if (prevDocTitle) prevDocTitle.textContent = parseTokens(tpl.judul || (currentRole === 'panitia' ? 'PAKTA INTEGRITAS PANITIA PELAKSANA' : 'PAKTA INTEGRITAS PENGAWAS RUANG'));
-    if (prevSubTitle) prevSubTitle.textContent = parseTokens(tpl.subjudul || ('KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN ' + thn));
-    if (prevTeksPembuka) prevTeksPembuka.textContent = parseTokens(tpl.teks_pembuka || '');
-    if (prevPoinIkrar) prevPoinIkrar.innerHTML = parseTokens(tpl.poin_ikrar || '');
-    if (prevTeksPenutup) prevTeksPenutup.textContent = parseTokens(tpl.teks_penutup || '');
+    var judul = (tpl.judul && tpl.judul.trim()) ? tpl.judul : (def.judul || (currentRole === 'panitia' ? 'PAKTA INTEGRITAS PANITIA PELAKSANA' : 'PAKTA INTEGRITAS PENGAWAS RUANG'));
+    var subjudul = (tpl.subjudul && tpl.subjudul.trim()) ? tpl.subjudul : (def.subjudul || ('KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN ' + thn));
+    var pembuka = (tpl.teks_pembuka && tpl.teks_pembuka.trim()) ? tpl.teks_pembuka : (def.teks_pembuka || '');
+    var poin = (tpl.poin_ikrar && tpl.poin_ikrar.trim()) ? tpl.poin_ikrar : (def.poin_ikrar || '');
+    var penutup = (tpl.teks_penutup && tpl.teks_penutup.trim()) ? tpl.teks_penutup : (def.teks_penutup || '');
+    var labelTtd = (tpl.label_ttd && tpl.label_ttd.trim()) ? tpl.label_ttd : (def.label_ttd || 'Yang membuat pernyataan,');
+
+    if (prevDocTitle) prevDocTitle.textContent = parseTokens(judul);
+    if (prevSubTitle) prevSubTitle.textContent = parseTokens(subjudul);
+    if (prevTeksPembuka) prevTeksPembuka.textContent = parseTokens(pembuka);
+    if (prevPoinIkrar) prevPoinIkrar.innerHTML = parseTokens(poin);
+    if (prevTeksPenutup) prevTeksPenutup.textContent = parseTokens(penutup);
+    if (prevLabelTtd) prevLabelTtd.textContent = parseTokens(labelTtd);
 }
 
 function toggleZoomA4(btn) {
@@ -711,7 +750,8 @@ function handleSimpanPakta() {
                     jabatan: currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas',
                     tahun_ajaran: (elTh ? elTh.value : '2026/2027'),
                     semester: (elSm ? elSm.value : 'Ganjil'),
-                    tanggal_pernyataan: new Date().toISOString().split('T')[0],
+                    tempat_cetak: (document.getElementById('pi_tempat') ? document.getElementById('pi_tempat').value.trim() : 'Denpasar'),
+                    tanggal_pernyataan: (document.getElementById('pi_tanggal') ? document.getElementById('pi_tanggal').value.trim() : new Date().toISOString().split('T')[0]),
                     pdf_base64: pdfDataUri,
                     ttd_digital: canvas ? canvas.toDataURL('image/png') : ''
                 };
