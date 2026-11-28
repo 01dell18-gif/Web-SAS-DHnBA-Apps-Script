@@ -239,13 +239,16 @@
         <div class="panel-preview" id="panelPreview">
             <div class="preview-sticky-wrap">
                 <!-- Toolbar Inline -->
-                <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
-                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading);">
-                        <i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4 Siap Cetak
+                <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading); display: flex; align-items: center; gap: 6px;">
+                        <i class="bi bi-file-earmark-pdf text-primary"></i> Pratinjau Kertas A4 Siap Cetak
                     </span>
-                    <div style="display: flex; gap: 6px;">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleZoomA4(this)" title="Sesuaikan lebar halaman">
-                            <i class="bi bi-arrows-angle-expand"></i> Pas Lebar
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm btn-a4-fullscreen" onclick="toggleA4Fullscreen('panelPreview', this)" title="Tampilkan Full Layar Sesuai Mobile">
+                            <i class="bi bi-arrows-fullscreen"></i> Full Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleA4FitWidth('panelPreview', this)" title="Sesuaikan lebar halaman ke layar">
+                            <i class="bi bi-aspect-ratio"></i> Pas Layar
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()" title="Cetak langsung lewat peramban">
                             <i class="bi bi-printer"></i> Cetak
@@ -418,6 +421,12 @@ function switchMobileTab(tab) {
         if (formEl) formEl.style.display = 'none';
         if (prevEl) prevEl.style.display = 'block';
         updatePiLivePreview();
+        if (window.innerWidth <= 1023 && window.applyA4FitScale) {
+            if (prevEl) {
+                prevEl.classList.add('a4-fit-mode');
+                setTimeout(function() { window.applyA4FitScale(prevEl, true); }, 50);
+            }
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 }
@@ -710,15 +719,8 @@ function updatePiLivePreview() {
 }
 
 function toggleZoomA4(btn) {
-    var area = document.getElementById('printableA4Area');
-    if (!area) return;
-    if (area.style.transform === 'scale(1.08)') {
-        area.style.transform = 'scale(1)';
-        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-expand"></i> Pas Lebar';
-    } else {
-        area.style.transform = 'scale(1.08)';
-        area.style.transformOrigin = 'top center';
-        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-contract"></i> Zoom Standar';
+    if (window.toggleA4FitWidth) {
+        window.toggleA4FitWidth('panelPreview', btn);
     }
 }
 

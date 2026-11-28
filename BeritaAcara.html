@@ -299,6 +299,23 @@
         <!-- PANEL PRATINJAU A4 2 HALAMAN (KANAN) -->
         <div class="panel-preview" id="panelPreview">
             <div class="a4-wrapper">
+                <div class="preview-toolbar-inline no-print" style="width: 100%; max-width: 210mm; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-heading); display: flex; align-items: center; gap: 6px;">
+                        <i class="bi bi-file-earmark-pdf text-primary"></i> Pratinjau Kertas A4 (2 Halaman)
+                    </span>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-primary btn-sm btn-a4-fullscreen" onclick="toggleA4Fullscreen('panelPreview', this)" title="Tampilkan Full Layar Sesuai Mobile">
+                            <i class="bi bi-arrows-fullscreen"></i> Full Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm btn-a4-fit" onclick="toggleA4FitWidth('panelPreview', this)" title="Sesuaikan lebar halaman ke layar">
+                            <i class="bi bi-aspect-ratio"></i> Pas Layar
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()" title="Cetak Dokumen">
+                            <i class="bi bi-printer"></i> Cetak
+                        </button>
+                    </div>
+                </div>
+
                 <!-- HALAMAN 1: BERITA ACARA -->
                 <div class="a4-page">
                     <!-- KOP SURAT HALAMAN 1 -->
@@ -1202,6 +1219,13 @@ function switchMobileTab(tab) {
     } else {
         document.getElementById('panelForm').style.display = 'none';
         document.getElementById('panelPreview').style.display = 'block';
+        if (window.innerWidth <= 1023 && window.applyA4FitScale) {
+            var pp = document.getElementById('panelPreview');
+            if (pp) {
+                pp.classList.add('a4-fit-mode');
+                setTimeout(function() { window.applyA4FitScale(pp, true); }, 50);
+            }
+        }
     }
 }
 </script>
