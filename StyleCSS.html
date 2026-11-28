@@ -1242,6 +1242,64 @@ textarea.form-control {
     transition: var(--transition-smooth);
 }
 
+/* Sidebar Bottom Web Version Badge & Minimalist Modal Row */
+.sidebar-version-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.sidebar-version-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.sidebar-version-btn:hover {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    color: var(--primary);
+}
+
+.sidebar-version-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.sidebar-version-tag {
+    background: #eef2ff;
+    color: #4f46e5;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+}
+
+.app-version-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.8rem;
+}
+
+.app-version-row:last-child {
+    border-bottom: none;
+}
+
 .admin-main {
     flex: 1;
     background: var(--bg-body);

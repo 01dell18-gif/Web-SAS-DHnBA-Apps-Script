@@ -25,6 +25,14 @@ var SHEET_NAMES = {
   TEMPLATE_PAKTA: 'TemplatePaktaIntegritas'
 };
 
+var APP_VERSION_INFO = {
+  version: 'v1.6.1',
+  build: 'Build 61',
+  releaseDate: '28 November 2026',
+  platform: 'Google Apps Script Cloud',
+  appName: 'Sistem Administrasi Ujian (SAS)'
+};
+
 /**
  * Router Multi-Page Utama Web App
  */
@@ -220,6 +228,7 @@ function include(filename, data) {
   t.appUrl = getAppUrl();
   t.settings = getSettingsMap();
   t.schoolSettings = t.settings;
+  t.appVersion = APP_VERSION_INFO;
 
   if (data && typeof data === 'object') {
     for (var k in data) {
