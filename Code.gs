@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.2',
-  build: 'Build 63',
+  version: 'v1.6.3',
+  build: 'Build 64',
   releaseDate: '28 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Tata letak Dashboard 2 kolom (Ringkasan Kelas & Log Aktivitas sejajar) serta refresh otomatis setelah bersihkan log.',
     'Pratinjau kertas A4 otomatis pas layar penuh tanpa terpotong di desktop & mobile.',
     'Kop surat berbasis Base64 agar tampil stabil di pratinjau, cetak, dan ekspor PDF.',
     'Formulir & Arsip Pakta Integritas (Pengawas & Panitia) dengan ekspor PDF ke Google Drive dan arsip popup publik.',
@@ -1935,11 +1936,21 @@ function apiClearActivityLogs() {
     var sheet = getSheet(SHEET_NAMES.LOGS);
     var lastRow = sheet.getLastRow();
     if (lastRow > 1) {
+      if (sheet.getMaxRows() <= lastRow) {
+        sheet.insertRowAfter(lastRow);
+      }
       sheet.deleteRows(2, lastRow - 1);
     }
     delete _requestTableCache[SHEET_NAMES.LOGS];
     logActivity('CLEAR_LOGS', 'Membersihkan seluruh catatan log aktivitas sistem');
-    return { success: true, message: 'Seluruh catatan aktivitas sistem berhasil dibersihkan.' };
+    invalidateCaches();
+    var freshLogs = [];
+    try { freshLogs = readTable(SHEET_NAMES.LOGS) || []; } catch (eRead) {}
+    return {
+      success: true,
+      message: 'Seluruh catatan aktivitas sistem berhasil dibersihkan.',
+      logs: freshLogs
+    };
   } catch (e) {
     return { success: false, message: 'Gagal membersihkan log: ' + e.message };
   }
@@ -1948,8 +1959,14 @@ function apiClearActivityLogs() {
 function apiDeleteActivityLog(id) {
   try {
     deleteRowById(SHEET_NAMES.LOGS, id);
-    delete _requestTableCache[SHEET_NAMES.LOGS];
-    return { success: true, message: 'Catatan log berhasil dihapus.' };
+    invalidateCaches();
+    var freshLogs = [];
+    try { freshLogs = readTable(SHEET_NAMES.LOGS) || []; } catch (eRead) {}
+    return {
+      success: true,
+      message: 'Catatan log berhasil dihapus.',
+      logs: freshLogs
+    };
   } catch (e) {
     return { success: false, message: 'Gagal menghapus log: ' + e.message };
   }
