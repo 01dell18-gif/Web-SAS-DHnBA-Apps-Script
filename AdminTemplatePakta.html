@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Template Pakta Integritas - <?= (settings && settings.nama_sekolah) ? settings.nama_sekolah : 'SMK NEGERI FYJ Channel' ?></title>
+    <?!= include('StyleCSS'); ?>
+    <?!= include('PreviewA4CSS'); ?>
+    <style>
+        .role-nav-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 1.25rem;
+        }
+        .role-nav-btn {
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted, #64748b);
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: -2px;
+        }
+        .role-nav-btn:hover {
+            color: var(--primary, #4f46e5);
+            background: #f8fafc;
+        }
+        .role-nav-btn.active {
+            color: var(--primary, #4f46e5);
+            border-bottom-color: var(--primary, #4f46e5);
+            font-weight: 700;
+            background: #eef2ff;
+            border-radius: 6px 6px 0 0;
+        }
+        .badge-placeholder-click {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            font-family: monospace;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid #c7d2fe;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .badge-placeholder-click:hover {
+            background: #4f46e5;
+            color: #ffffff;
+            border-color: #4f46e5;
+            transform: translateY(-1px);
+        }
+        .wysiwyg-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .wysiwyg-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 10px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .wysiwyg-toolgroup {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .wysiwyg-divider {
+            width: 1px;
+            height: 20px;
+            background: #cbd5e1;
+            margin: 0 4px;
+        }
+        .wysiwyg-btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            color: #334155;
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+        .wysiwyg-btn:hover {
+            background: #eef2ff;
+            border-color: #4f46e5;
+            color: #4f46e5;
+        }
+        .wysiwyg-content {
+            min-height: 220px;
+            padding: 16px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11pt;
+            line-height: 1.5;
+            color: #0f172a;
+            outline: none;
+            box-sizing: border-box;
+            background: #ffffff;
+        }
+        .wysiwyg-content:focus {
+            background: #fafafa;
+        }
+        .wysiwyg-source {
+            display: none;
+            width: 100%;
+            min-height: 220px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            padding: 14px;
+            border: none;
+            outline: none;
+            box-sizing: border-box;
+            background: #0f172a;
+            color: #f8fafc;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+<?!= include('Header'); ?>
+
+<div class="admin-sidebar-layout">
+    <?!= include('Sidebar'); ?>
+    <main class="admin-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Template Pakta Integritas</h1>
+                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Konfigurasi teks judul, subjudul, kalimat pembuka, butir-butir ikrar, dan penutup pakta integritas secara visual (WYSIWYG) dengan placeholder dinamis.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetCurrentTemplateToDefault()">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset ke Standar Resmi
+                </button>
+                <a href="<?= appUrl ?>?page=pakta-integritas" target="_blank" class="btn btn-secondary btn-sm">
+                    <i class="bi bi-box-arrow-up-right"></i> Buka Formulir Publik
+                </a>
+            </div>
+        </div>
+
+        <!-- Role Selector Tabs -->
+        <div class="role-nav-tabs">
+            <button type="button" class="role-nav-btn active" id="tabPengawas" onclick="switchRoleTab('pengawas')">
+                <i class="bi bi-person-badge"></i> Pakta Pengawas Ruang
+            </button>
+            <button type="button" class="role-nav-btn" id="tabPanitia" onclick="switchRoleTab('panitia')">
+                <i class="bi bi-people-fill"></i> Pakta Panitia Pelaksana
+            </button>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start;">
+            <!-- KOLOM KIRI: FORMULIR PENGATURAN TEMPLATE -->
+            <div>
+                <form id="formTemplatePakta" onsubmit="handleSaveTemplatePakta(event)">
+                    <input type="hidden" id="tpl_id" value="1">
+                    <input type="hidden" id="tpl_jenis_pakta" value="pengawas">
+
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="card-title" id="cardTitleForm"><i class="bi bi-pencil-square"></i> Edit Redaksi: Pengawas Ruang</span>
+                            <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.75rem;" id="badgeTplRole">Pengawas Ruang</span>
+                        </div>
+                        <div class="card-body">
+                            <!-- Judul & Subjudul -->
+                            <div class="form-group">
+                                <label class="form-label" for="tpl_judul">Judul Dokumen <span class="required">*</span></label>
+                                <input type="text" id="tpl_judul" class="form-control" value="PAKTA INTEGRITAS PENGAWAS RUANG" required oninput="updateLiveSimulation()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="tpl_subjudul">Subjudul Dokumen <span class="required">*</span></label>
+                                <input type="text" id="tpl_subjudul" class="form-control" value="KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]" required oninput="updateLiveSimulation()">
+                            </div>
+
+                            <!-- Kalimat Pembuka -->
+                            <div class="form-group">
+                                <label class="form-label" for="tpl_teks_pembuka">Kalimat Pembuka Pernyataan</label>
+                                <textarea id="tpl_teks_pembuka" class="form-control" rows="3" oninput="updateLiveSimulation()"></textarea>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+                                    Teks pengantar sebelum butir-butir poin ikrar pakta integritas.
+                                </div>
+                            </div>
+
+                            <!-- Butir-butir Poin Ikrar (WYSIWYG) -->
+                            <div class="form-group">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+                                    <div>
+                                        <label class="form-label" style="margin-bottom: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-heading);">
+                                            📝 Butir-butir Ikrar Integritas (WYSIWYG)
+                                        </label>
+                                    </div>
+                                    <div style="display: flex; gap: 6px; align-items: center;">
+                                        <button type="button" class="btn btn-secondary btn-sm" id="btnToggleSource" onclick="toggleHtmlSourceMode()" style="font-size: 0.775rem;">
+                                            💻 Mode HTML
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="wysiwyg-box" id="wysiwygBox">
+                                    <div class="wysiwyg-toolbar" id="wysiwygToolbar">
+                                        <div class="wysiwyg-toolgroup">
+                                            <button type="button" class="wysiwyg-btn" data-command="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+                                            <button type="button" class="wysiwyg-btn" data-command="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+                                            <button type="button" class="wysiwyg-btn" data-command="underline" title="Garis Bawah (Ctrl+U)"><u>U</u></button>
+                                            <button type="button" class="wysiwyg-btn" data-command="strikeThrough" title="Coret"><s>S</s></button>
+                                        </div>
+                                        <div class="wysiwyg-divider"></div>
+                                        <div class="wysiwyg-toolgroup">
+                                            <button type="button" class="wysiwyg-btn" data-command="justifyLeft" title="Rata Kiri">⫷</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="justifyCenter" title="Rata Tengah">☰</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="justifyRight" title="Rata Kanan">⫸</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="justifyFull" title="Rata Justify">𝄘</button>
+                                        </div>
+                                        <div class="wysiwyg-divider"></div>
+                                        <div class="wysiwyg-toolgroup">
+                                            <button type="button" class="wysiwyg-btn" data-command="insertOrderedList" title="Penomoran Angka (1, 2, 3)">1.</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="insertUnorderedList" title="Daftar Bullet (•)">•</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="indent" title="Indent">⇥</button>
+                                            <button type="button" class="wysiwyg-btn" data-command="outdent" title="Outdent">⇤</button>
+                                        </div>
+                                        <div class="wysiwyg-divider"></div>
+                                        <div class="wysiwyg-toolgroup">
+                                            <button type="button" class="wysiwyg-btn" data-command="removeFormat" title="Hapus Format">🧹</button>
+                                        </div>
+                                    </div>
+                                    <div id="wysiwygCanvas" class="wysiwyg-content" contenteditable="true" spellcheck="false"></div>
+                                    <textarea id="wysiwygSource" class="wysiwyg-source"></textarea>
+                                    <input type="hidden" id="tpl_poin_ikrar" value="">
+                                </div>
+                            </div>
+
+                            <!-- Palet Placeholder Dinamis -->
+                            <div class="form-group" style="margin-top: 1rem;">
+                                <label class="form-label" style="font-size: 0.85rem; margin-bottom: 0.35rem;">
+                                    <i class="bi bi-tag-fill text-primary"></i> Sisipkan Variabel Dinamis (Klik untuk menempelkan ke kursor):
+                                </label>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[tahun_ajaran]')">[tahun_ajaran]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[semester]')">[semester]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[nama_sekolah]')">[nama_sekolah]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[nama]')">[nama]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[nip]')">[nip]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[jabatan]')">[jabatan]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[tempat_cetak]')">[tempat_cetak]</span>
+                                    <span class="badge-placeholder-click" onclick="insertPlaceholder('[tanggal]')">[tanggal]</span>
+                                </div>
+                            </div>
+
+                            <!-- Kalimat Penutup -->
+                            <div class="form-group">
+                                <label class="form-label" for="tpl_teks_penutup">Kalimat Penutup Pernyataan</label>
+                                <textarea id="tpl_teks_penutup" class="form-control" rows="3" oninput="updateLiveSimulation()"></textarea>
+                            </div>
+
+                            <!-- Action Button -->
+                            <div style="margin-top: 1.5rem; display: flex; gap: 10px; align-items: center;">
+                                <button type="submit" class="btn btn-primary" id="btnSaveTemplatePakta" style="flex: 1;">
+                                    <i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- KOLOM KANAN: PRATINJAU KERTAS A4 SIMULASI REAL-TIME -->
+            <div>
+                <div class="card" style="margin-bottom: 1.25rem;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="card-title"><i class="bi bi-file-earmark-pdf"></i> Pratinjau Kertas A4 (Live Simulation)</span>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleZoomSimulation(this)">
+                            <i class="bi bi-arrows-angle-expand"></i> Pas Lebar
+                        </button>
+                    </div>
+                    <div class="card-body" style="background: #e2e8f0; padding: 16px; overflow-x: auto; display: flex; justify-content: center;">
+                        <div id="simulatedA4Area" class="preview-paper a4-portrait" style="box-shadow: 0 4px 15px rgba(0,0,0,0.15); transform-origin: top center; transition: transform 0.2s;">
+                            <!-- KOP SURAT SEKOLAH -->
+                            <div id="previewKopSurat" class="<?= (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) ? 'kop-surat-banner' : 'kop-surat' ?>">
+                            <? if (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) { ?>
+                                <img referrerpolicy="no-referrer" src="<?= (settings.kop_header || settings.kop_image_path) ?>" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
+                            <? } else { ?>
+                                <div class="kop-logo">
+                                    <img referrerpolicy="no-referrer" src="<?= (settings && (settings.school_logo || settings.logo_path)) ? (settings.school_logo || settings.logo_path) : '' ?>" alt="Logo">
+                                </div>
+                                <div class="kop-text">
+                                    <div class="kop-line-1"><?= (settings && settings.kop_baris_1) ? settings.kop_baris_1 : 'PEMERINTAH PROVINSI BALI' ?></div>
+                                    <div class="kop-line-2"><?= (settings && settings.kop_baris_2) ? settings.kop_baris_2 : 'DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA' ?></div>
+                                    <div class="kop-line-3"><?= (settings && settings.kop_baris_3) ? settings.kop_baris_3 : 'SMK NEGERI FYJ CHANNEL' ?></div>
+                                    <div class="kop-contact"><?= (settings && settings.kop_telepon) ? settings.kop_telepon : '' ?> &bull; <?= (settings && settings.kop_website) ? settings.kop_website : '' ?></div>
+                                </div>
+                            <? } ?>
+                            </div>
+
+                            <!-- JUDUL SURAT -->
+                            <div style="text-align: center; margin: 10px 0 16px 0;">
+                                <h2 id="simJudul" style="font-size: 12.5pt; font-weight: bold; margin: 0; text-transform: uppercase; font-family: 'Times New Roman', Times, serif;">
+                                    PAKTA INTEGRITAS PENGAWAS RUANG
+                                </h2>
+                                <h3 id="simSubjudul" style="font-size: 11pt; font-weight: bold; margin: 3px 0 0 0; text-transform: uppercase; font-family: 'Times New Roman', Times, serif;">
+                                    KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN <?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : '2026/2027' ?>
+                                </h3>
+                            </div>
+
+                            <!-- IDENTITAS DIRI DUMMY SIMULASI -->
+                            <table style="width: 100%; font-size: 11pt; margin-bottom: 12px; border-collapse: collapse; font-family: 'Times New Roman', Times, serif;">
+                                <tr>
+                                    <td colspan="3" style="padding-bottom: 5px;">Saya yang bertanda tangan di bawah ini:</td>
+                                </tr>
+                                <tr>
+                                    <td style="width: 25%; padding: 2px 0;">Nama</td>
+                                    <td style="width: 3%; padding: 2px 0;">:</td>
+                                    <td style="width: 72%; padding: 2px 0; font-weight: bold;" id="simNama">I Putu Agus Mahendra, S.Pd.</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 0;">NIP</td>
+                                    <td style="padding: 2px 0;">:</td>
+                                    <td style="padding: 2px 0;" id="simNip">198501012010011001</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 2px 0;" id="simLabelJabatan">Jabatan</td>
+                                    <td style="padding: 2px 0;">:</td>
+                                    <td style="padding: 2px 0;" id="simJabatan">Guru Pengawas</td>
+                                </tr>
+                            </table>
+
+                            <!-- KONTEN IKRAR -->
+                            <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
+                                <p id="simTeksPembuka" style="margin: 0 0 8px 0; text-align: justify;"></p>
+                                <div id="simPoinIkrar"></div>
+                                <p id="simTeksPenutup" style="margin: 8px 0 12px 0; text-align: justify;"></p>
+                            </div>
+
+                            <!-- TANDA TANGAN PIHAK PERNYATAAN -->
+                            <div style="margin-top: 24px; float: right; width: 260px; text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 11pt; page-break-inside: avoid;">
+                                <div id="simTitimangsa"><?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Semarapura' ?>, <span id="simTanggalTeks">28 November 2026</span></div>
+                                <div style="margin-bottom: 4px;">Yang membuat pernyataan,</div>
+                                <div style="height: 60px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px; color: #94a3b8; font-style: italic; font-size: 9.5pt;">
+                                    ( Tanda Tangan Digital )
+                                </div>
+                                <div id="simNamaBawah" style="font-weight: bold; text-decoration: underline;">I Putu Agus Mahendra, S.Pd.</div>
+                                <div id="simNipBawah">NIP. 198501012010011001</div>
+                            </div>
+                            <div style="clear: both;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<?!= include('Modals'); ?>
+<?!= include('AppJS'); ?>
+
+<script>
+let currentRole = 'pengawas';
+let templatesPaktaData = {};
+let isSourceMode = false;
+let lastActiveField = null;
+
+const wysiwygCanvas = document.getElementById('wysiwygCanvas');
+const wysiwygSource = document.getElementById('wysiwygSource');
+const hiddenPoin = document.getElementById('tpl_poin_ikrar');
+const elJudul = document.getElementById('tpl_judul');
+const elSubjudul = document.getElementById('tpl_subjudul');
+const elPembuka = document.getElementById('tpl_teks_pembuka');
+const elPenutup = document.getElementById('tpl_teks_penutup');
+
+// Standard Fallbacks
+const DEFAULT_TEMPLATES_PAKTA = {
+    pengawas: {
+        id: 1,
+        jenis_pakta: 'pengawas',
+        nama_template: 'Pakta Integritas Pengawas Ruang',
+        judul: 'PAKTA INTEGRITAS PENGAWAS RUANG',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) [semester] Tahun Ajaran [tahun_ajaran], dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:',
+        poin_ikrar: `<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;">
+<li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li>
+<li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li>
+<li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li>
+<li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li>
+<li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li>
+<li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li>
+<li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li>
+</ol>`,
+        teks_penutup: 'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.'
+    },
+    panitia: {
+        id: 2,
+        jenis_pakta: 'panitia',
+        nama_template: 'Pakta Integritas Panitia Pelaksana',
+        judul: 'PAKTA INTEGRITAS PANITIA PELAKSANA',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) [semester] sebagai berikut:',
+        poin_ikrar: `<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;">
+<li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li>
+<li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li>
+<li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li>
+<li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li>
+<li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li>
+</ol>`,
+        teks_penutup: 'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.'
+    }
+};
+
+onDocumentReady(function() {
+    lastActiveField = wysiwygCanvas;
+
+    // Attach WYSIWYG Toolbar Events
+    document.querySelectorAll('.wysiwyg-btn[data-command]').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var cmd = this.getAttribute('data-command');
+            if (isSourceMode) {
+                showGlobalNotificationDialog('Info', 'Nonaktifkan Mode HTML terlebih dahulu untuk menggunakan pemformatan visual.', 'info');
+                return;
+            }
+            wysiwygCanvas.focus();
+            document.execCommand(cmd, false, null);
+            syncFromCanvas();
+        });
+    });
+
+    if (wysiwygCanvas) {
+        wysiwygCanvas.addEventListener('focus', function() { lastActiveField = wysiwygCanvas; });
+        wysiwygCanvas.addEventListener('input', syncFromCanvas);
+        wysiwygCanvas.addEventListener('keyup', syncFromCanvas);
+    }
+    if (wysiwygSource) {
+        wysiwygSource.addEventListener('focus', function() { lastActiveField = wysiwygSource; });
+        wysiwygSource.addEventListener('input', syncFromSource);
+        wysiwygSource.addEventListener('keyup', syncFromSource);
+    }
+    if (elJudul) {
+        elJudul.addEventListener('focus', function() { lastActiveField = elJudul; });
+    }
+    if (elSubjudul) {
+        elSubjudul.addEventListener('focus', function() { lastActiveField = elSubjudul; });
+    }
+    if (elPembuka) {
+        elPembuka.addEventListener('focus', function() { lastActiveField = elPembuka; });
+    }
+    if (elPenutup) {
+        elPenutup.addEventListener('focus', function() { lastActiveField = elPenutup; });
+    }
+
+    loadTemplatesFromBackend();
+});
+
+function loadTemplatesFromBackend() {
+    showLoading(true);
+    google.script.run
+        .withSuccessHandler(function(res) {
+            showLoading(false);
+            if (res && res.success && Array.isArray(res.templates) && res.templates.length > 0) {
+                res.templates.forEach(function(t) {
+                    if (t.jenis_pakta) {
+                        templatesPaktaData[t.jenis_pakta] = t;
+                    }
+                });
+            } else {
+                templatesPaktaData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES_PAKTA));
+            }
+            populateFormWithRole(currentRole);
+        })
+        .withFailureHandler(function(err) {
+            showLoading(false);
+            templatesPaktaData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES_PAKTA));
+            populateFormWithRole(currentRole);
+        })
+        .apiGetTemplatePaktaList();
+}
+
+function switchRoleTab(role) {
+    // Save current active input to memory before switching
+    saveCurrentFormToMemory();
+
+    currentRole = role;
+    document.querySelectorAll('.role-nav-btn').forEach(function(b) { b.classList.remove('active'); });
+    if (role === 'pengawas') {
+        document.getElementById('tabPengawas').classList.add('active');
+    } else {
+        document.getElementById('tabPanitia').classList.add('active');
+    }
+
+    populateFormWithRole(role);
+}
+
+function saveCurrentFormToMemory() {
+    var jenis = document.getElementById('tpl_jenis_pakta').value;
+    if (!jenis) return;
+    if (!templatesPaktaData[jenis]) templatesPaktaData[jenis] = {};
+
+    templatesPaktaData[jenis].id = document.getElementById('tpl_id').value;
+    templatesPaktaData[jenis].jenis_pakta = jenis;
+    templatesPaktaData[jenis].judul = elJudul.value;
+    templatesPaktaData[jenis].subjudul = elSubjudul.value;
+    templatesPaktaData[jenis].teks_pembuka = elPembuka.value;
+    templatesPaktaData[jenis].poin_ikrar = wysiwygCanvas.innerHTML;
+    templatesPaktaData[jenis].teks_penutup = elPenutup.value;
+}
+
+function populateFormWithRole(role) {
+    var tpl = templatesPaktaData[role] || DEFAULT_TEMPLATES_PAKTA[role];
+    document.getElementById('tpl_id').value = tpl.id || (role === 'pengawas' ? 1 : 2);
+    document.getElementById('tpl_jenis_pakta').value = role;
+
+    var titleCard = document.getElementById('cardTitleForm');
+    var badgeRole = document.getElementById('badgeTplRole');
+    if (role === 'pengawas') {
+        if (titleCard) titleCard.innerHTML = '<i class="bi bi-pencil-square"></i> Edit Redaksi: Pengawas Ruang';
+        if (badgeRole) {
+            badgeRole.textContent = 'Pengawas Ruang';
+            badgeRole.style.background = '#e0f2fe';
+            badgeRole.style.color = '#0369a1';
+        }
+    } else {
+        if (titleCard) titleCard.innerHTML = '<i class="bi bi-pencil-square"></i> Edit Redaksi: Panitia Pelaksana';
+        if (badgeRole) {
+            badgeRole.textContent = 'Panitia Pelaksana';
+            badgeRole.style.background = '#fef3c7';
+            badgeRole.style.color = '#92400e';
+        }
+    }
+
+    elJudul.value = tpl.judul || '';
+    elSubjudul.value = tpl.subjudul || '';
+    elPembuka.value = tpl.teks_pembuka || '';
+    elPenutup.value = tpl.teks_penutup || '';
+
+    var htmlPoin = tpl.poin_ikrar || '';
+    if (wysiwygCanvas) wysiwygCanvas.innerHTML = htmlPoin;
+    if (wysiwygSource) wysiwygSource.value = htmlPoin;
+    if (hiddenPoin) hiddenPoin.value = htmlPoin;
+
+    updateLiveSimulation();
+}
+
+function syncFromCanvas() {
+    if (!wysiwygCanvas) return;
+    var html = wysiwygCanvas.innerHTML;
+    if (hiddenPoin) hiddenPoin.value = html;
+    if (wysiwygSource && !isSourceMode) wysiwygSource.value = html;
+    updateLiveSimulation();
+}
+
+function syncFromSource() {
+    if (!wysiwygSource) return;
+    var html = wysiwygSource.value;
+    if (hiddenPoin) hiddenPoin.value = html;
+    if (wysiwygCanvas) wysiwygCanvas.innerHTML = html;
+    updateLiveSimulation();
+}
+
+function toggleHtmlSourceMode() {
+    var btn = document.getElementById('btnToggleSource');
+    if (!btn || !wysiwygCanvas || !wysiwygSource) return;
+
+    isSourceMode = !isSourceMode;
+    if (isSourceMode) {
+        wysiwygSource.value = wysiwygCanvas.innerHTML;
+        wysiwygCanvas.style.display = 'none';
+        wysiwygSource.style.display = 'block';
+        btn.innerHTML = '👁️ Mode Visual';
+        btn.classList.replace('btn-secondary', 'btn-primary');
+        lastActiveField = wysiwygSource;
+        wysiwygSource.focus();
+    } else {
+        wysiwygCanvas.innerHTML = wysiwygSource.value;
+        wysiwygSource.style.display = 'none';
+        wysiwygCanvas.style.display = 'block';
+        btn.innerHTML = '💻 Mode HTML';
+        btn.classList.replace('btn-primary', 'btn-secondary');
+        lastActiveField = wysiwygCanvas;
+        wysiwygCanvas.focus();
+        syncFromCanvas();
+    }
+}
+
+function insertPlaceholder(placeholder) {
+    if (lastActiveField && (lastActiveField === elJudul || lastActiveField === elSubjudul || lastActiveField === elPembuka || lastActiveField === elPenutup)) {
+        insertTextAtCursor(lastActiveField, placeholder);
+        updateLiveSimulation();
+        return;
+    }
+
+    if (isSourceMode && wysiwygSource) {
+        insertTextAtCursor(wysiwygSource, placeholder);
+        syncFromSource();
+        return;
+    }
+
+    if (wysiwygCanvas) {
+        wysiwygCanvas.focus();
+        var sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+            var range = sel.getRangeAt(0);
+            range.deleteContents();
+            var textNode = document.createTextNode(placeholder);
+            range.insertNode(textNode);
+            range.setStartAfter(textNode);
+            range.setEndAfter(textNode);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } else {
+            wysiwygCanvas.innerHTML += placeholder;
+        }
+        syncFromCanvas();
+    }
+}
+
+function insertTextAtCursor(input, text) {
+    var start = input.selectionStart || 0;
+    var end = input.selectionEnd || 0;
+    var val = input.value;
+    input.value = val.substring(0, start) + text + val.substring(end);
+    input.selectionStart = input.selectionEnd = start + text.length;
+    input.focus();
+}
+
+function updateLiveSimulation() {
+    var rawJudul = elJudul ? elJudul.value : '';
+    var rawSubjudul = elSubjudul ? elSubjudul.value : '';
+    var rawPembuka = elPembuka ? elPembuka.value : '';
+    var rawPoin = wysiwygCanvas ? wysiwygCanvas.innerHTML : '';
+    var rawPenutup = elPenutup ? elPenutup.value : '';
+
+    var thn = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.tahun_ajaran_aktif) || '2026/2027';
+    var smt = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.semester_aktif) || 'Ganjil';
+    var skh = (window.AppStore && window.AppStore.data && window.AppStore.data.settings && window.AppStore.data.settings.nama_sekolah) || 'SMK NEGERI FYJ CHANNEL';
+
+    function parseTokens(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/\[tahun_ajaran\]/g, thn)
+            .replace(/\[semester\]/g, smt)
+            .replace(/\[nama_sekolah\]/g, skh)
+            .replace(/\[nama\]/g, 'I Putu Agus Mahendra, S.Pd.')
+            .replace(/\[nip\]/g, '198501012010011001')
+            .replace(/\[jabatan\]/g, currentRole === 'panitia' ? 'Ketua Panitia' : 'Guru Pengawas')
+            .replace(/\[tempat_cetak\]/g, 'Semarapura')
+            .replace(/\[tanggal\]/g, '28 November 2026');
+    }
+
+    var simJudul = document.getElementById('simJudul');
+    var simSubjudul = document.getElementById('simSubjudul');
+    var simTeksPembuka = document.getElementById('simTeksPembuka');
+    var simPoinIkrar = document.getElementById('simPoinIkrar');
+    var simTeksPenutup = document.getElementById('simTeksPenutup');
+
+    var simLabelJabatan = document.getElementById('simLabelJabatan');
+    var simJabatan = document.getElementById('simJabatan');
+
+    if (simJudul) simJudul.textContent = parseTokens(rawJudul);
+    if (simSubjudul) simSubjudul.textContent = parseTokens(rawSubjudul);
+    if (simTeksPembuka) simTeksPembuka.textContent = parseTokens(rawPembuka);
+    if (simPoinIkrar) simPoinIkrar.innerHTML = parseTokens(rawPoin);
+    if (simTeksPenutup) simTeksPenutup.textContent = parseTokens(rawPenutup);
+
+    if (currentRole === 'panitia') {
+        if (simLabelJabatan) simLabelJabatan.textContent = 'Jabatan dalam panitia';
+        if (simJabatan) simJabatan.textContent = 'Ketua Panitia';
+    } else {
+        if (simLabelJabatan) simLabelJabatan.textContent = 'Jabatan';
+        if (simJabatan) simJabatan.textContent = 'Guru Pengawas';
+    }
+}
+
+function toggleZoomSimulation(btn) {
+    var area = document.getElementById('simulatedA4Area');
+    if (!area) return;
+    if (area.style.transform === 'scale(0.85)') {
+        area.style.transform = 'scale(1)';
+        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-contract"></i> Perkecil';
+    } else {
+        area.style.transform = 'scale(0.85)';
+        if (btn) btn.innerHTML = '<i class="bi bi-arrows-angle-expand"></i> Pas Lebar';
+    }
+}
+
+function handleSaveTemplatePakta(e) {
+    e.preventDefault();
+    syncFromCanvas();
+
+    var judul = elJudul.value.trim();
+    if (!judul) {
+        showGlobalNotificationDialog('Peringatan', 'Judul Dokumen wajib diisi.', 'warning');
+        elJudul.focus();
+        return;
+    }
+
+    var btn = document.getElementById('btnSaveTemplatePakta');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spin"></i> Menyimpan Perubahan...';
+
+    var payload = {
+        id: document.getElementById('tpl_id').value || (currentRole === 'pengawas' ? 1 : 2),
+        jenis_pakta: currentRole,
+        nama_template: currentRole === 'pengawas' ? 'Pakta Integritas Pengawas Ruang' : 'Pakta Integritas Panitia Pelaksana',
+        judul: judul,
+        subjudul: elSubjudul.value.trim(),
+        teks_pembuka: elPembuka.value.trim(),
+        poin_ikrar: wysiwygCanvas.innerHTML,
+        teks_penutup: elPenutup.value.trim()
+    };
+
+    google.script.run
+        .withSuccessHandler(function(res) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template';
+            if (res && res.success) {
+                templatesPaktaData[currentRole] = payload;
+                showGlobalNotificationDialog('Berhasil', 'Template Pakta Integritas ' + (currentRole === 'pengawas' ? 'Pengawas Ruang' : 'Panitia Pelaksana') + ' berhasil disimpan!', 'success');
+            } else {
+                showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal menyimpan template pakta.', 'danger');
+            }
+        })
+        .withFailureHandler(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i> 💾 Simpan Perubahan Template';
+            showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+        })
+        .apiSaveTemplatePakta(payload);
+}
+
+function resetCurrentTemplateToDefault() {
+    var roleLabel = (currentRole === 'pengawas') ? 'Pengawas Ruang' : 'Panitia Pelaksana';
+    showGlobalConfirmDialog(
+        'Reset Template Standar',
+        'Apakah Anda yakin ingin mengembalikan template Pakta Integritas ' + roleLabel + ' ke standar resmi bawaan?',
+        function() {
+            showLoading(true);
+            google.script.run
+                .withSuccessHandler(function(res) {
+                    showLoading(false);
+                    if (res && res.success) {
+                        showGlobalNotificationDialog('Berhasil', 'Template ' + roleLabel + ' berhasil dikembalikan ke standar resmi.', 'success');
+                        loadTemplatesFromBackend();
+                    } else {
+                        showGlobalNotificationDialog('Gagal', (res && res.message) || 'Gagal mereset template.', 'danger');
+                    }
+                })
+                .withFailureHandler(function(err) {
+                    showLoading(false);
+                    showGlobalNotificationDialog('Gagal', err.message || err, 'danger');
+                })
+                .apiResetTemplatePakta(currentRole);
+        },
+        'Reset Template',
+        true
+    );
+}
+</script>
+</body>
+</html>

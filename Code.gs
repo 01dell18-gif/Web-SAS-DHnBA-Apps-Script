@@ -21,7 +21,8 @@ var SHEET_NAMES = {
   BERITA_ACARA: 'BeritaAcara',
   USERS: 'Users',
   LOGS: 'ActivityLogs',
-  PAKTA_INTEGRITAS: 'PaktaIntegritas'
+  PAKTA_INTEGRITAS: 'PaktaIntegritas',
+  TEMPLATE_PAKTA: 'TemplatePaktaIntegritas'
 };
 
 /**
@@ -134,6 +135,13 @@ function ensureAllMasterSheetsSeeded() {
   }
 
   try {
+    var tplPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
+    if (!tplPakta || tplPakta.length === 0) seedDefaultTemplatePakta();
+  } catch (ePakta) {
+    Logger.log('ensureAllMasterSheetsSeeded template pakta error: ' + ePakta.message);
+  }
+
+  try {
     PropertiesService.getScriptProperties().setProperty('sas_db_seeded', '1');
     putScriptCacheJson('sas_seeded_flag', true, 21600);
   } catch (e7) {}
@@ -168,6 +176,9 @@ function doGet(e) {
       'admin-berita-acara': 'AdminArsipBeritaAcara',
       'pakta-integritas': 'PaktaIntegritas',
       'arsip-pakta-integritas': 'AdminArsipPaktaIntegritas',
+      'template-pakta-integritas': 'AdminTemplatePakta',
+      'admin-template-pakta': 'AdminTemplatePakta',
+      'template-pakta': 'AdminTemplatePakta',
       'rekonsiliasi': 'AdminRekonsiliasi',
       'template': 'AdminTemplate',
       'pengaturan': 'AdminPengaturan',
@@ -360,7 +371,8 @@ function getSheet(sheetName) {
       'Guru': ['Teachers', 'DataGuru'],
       'Absensi': ['ArsipAbsensi', 'DaftarHadir'],
       'BeritaAcara': ['ArsipBeritaAcara'],
-      'PaktaIntegritas': ['Pakta_Integritas', 'Pakta', 'Integritas']
+      'PaktaIntegritas': ['Pakta_Integritas', 'Pakta', 'Integritas'],
+      'TemplatePaktaIntegritas': ['TemplatePakta', 'Template_Pakta_Integritas', 'TemplatesPakta']
     };
     if (aliases[sheetName]) {
       for (var a = 0; a < aliases[sheetName].length; a++) {
@@ -425,7 +437,8 @@ function invalidateCaches() {
       'sas_tbl_' + SHEET_NAMES.ABSENSI,
       'sas_tbl_' + SHEET_NAMES.BERITA_ACARA,
       'sas_tbl_' + SHEET_NAMES.LOGS,
-      'sas_tbl_' + SHEET_NAMES.PAKTA_INTEGRITAS
+      'sas_tbl_' + SHEET_NAMES.PAKTA_INTEGRITAS,
+      'sas_tbl_' + SHEET_NAMES.TEMPLATE_PAKTA
     ];
     CacheService.getScriptCache().removeAll(keys);
   } catch (e) {}
@@ -884,6 +897,45 @@ function seedDefaultUsers(optSheet) {
   invalidateCaches();
 }
 
+function seedDefaultTemplatePakta(optSheet) {
+  var sheet = optSheet || getSheet(SHEET_NAMES.TEMPLATE_PAKTA);
+  sheet.clear();
+  var headers = ['id', 'jenis_pakta', 'nama_template', 'judul', 'subjudul', 'teks_pembuka', 'poin_ikrar', 'teks_penutup', 'created_at', 'updated_at'];
+  ensureSheetDimensions(sheet, 10, headers.length + 2);
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+
+  var now = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm:ss');
+  var defaultPengawas = [
+    1,
+    'pengawas',
+    'Pakta Integritas Pengawas Ruang',
+    'PAKTA INTEGRITAS PENGAWAS RUANG',
+    'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+    'Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) [semester] Tahun Ajaran [tahun_ajaran], dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:',
+    '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li><li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li><li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li><li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li><li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li><li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li><li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li></ol>',
+    'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.',
+    now,
+    now
+  ];
+
+  var defaultPanitia = [
+    2,
+    'panitia',
+    'Pakta Integritas Panitia Pelaksana',
+    'PAKTA INTEGRITAS PANITIA PELAKSANA',
+    'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+    'Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) [semester] sebagai berikut:',
+    '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li><li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li><li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li><li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li><li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li></ol>',
+    'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.',
+    now,
+    now
+  ];
+
+  sheet.getRange(2, 1, 2, headers.length).setValues([defaultPengawas, defaultPanitia]);
+  invalidateCaches();
+}
+
 function ensureSheetHasInitialData(sheetName, sheet) {
   try {
     var lastRow = sheet.getLastRow();
@@ -939,6 +991,8 @@ function ensureSheetHasInitialData(sheetName, sheet) {
       sheet.clear();
       sheet.getRange(1, 1, 1, piHeaders.length).setValues([piHeaders]);
       sheet.getRange(1, 1, 1, piHeaders.length).setFontWeight('bold');
+    } else if (sheetName === SHEET_NAMES.TEMPLATE_PAKTA) {
+      seedDefaultTemplatePakta(sheet);
     }
   } catch(e) {
     Logger.log('Error ensureSheetHasInitialData: ' + e);
@@ -1354,6 +1408,17 @@ function apiGetInitialData() {
       }
     } catch (e) { Logger.log('Error reading templates: ' + e); }
 
+    // 5b. Pakta Integritas Templates
+    var templatesPakta = [];
+    try {
+      templatesPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
+      if (!templatesPakta || templatesPakta.length === 0) {
+        seedDefaultTemplatePakta();
+        delete _requestTableCache[SHEET_NAMES.TEMPLATE_PAKTA];
+        templatesPakta = readTable(SHEET_NAMES.TEMPLATE_PAKTA);
+      }
+    } catch (ePakta) { Logger.log('Error reading templates pakta: ' + ePakta); }
+
     // 6. Users (Admin & Operator)
     try {
       users = readTable(SHEET_NAMES.USERS);
@@ -1474,6 +1539,7 @@ function apiGetInitialData() {
       teachers: teachers || [],
       mapels: mapels || [],
       templates: templates || [],
+      template_pakta: templatesPakta || [],
       users: sanitizedUsers || [],
       absensi: safeAbsensi,
       berita_acara: safeBeritaAcara,
@@ -1786,6 +1852,75 @@ function apiDeleteAllPaktaIntegritas() {
     return { success: true };
   } catch (err) {
     return { success: false, message: err.message };
+  }
+}
+
+/**
+ * Endpoints: Template Pakta Integritas
+ */
+function apiGetTemplatePaktaList() {
+  try {
+    var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
+    if (!rows || rows.length === 0) {
+      seedDefaultTemplatePakta();
+      delete _requestTableCache[SHEET_NAMES.TEMPLATE_PAKTA];
+      rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
+    }
+    return { success: true, templates: rows };
+  } catch (err) {
+    return { success: false, message: err.message, templates: [] };
+  }
+}
+
+function apiSaveTemplatePakta(payload) {
+  try {
+    if (!payload || !payload.jenis_pakta) {
+      return { success: false, message: 'Jenis pakta integritas wajib ditentukan.' };
+    }
+    var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
+    var existingId = null;
+    if (payload.id && parseInt(payload.id, 10) > 0) {
+      existingId = parseInt(payload.id, 10);
+    } else {
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].jenis_pakta === payload.jenis_pakta) {
+          existingId = parseInt(rows[i].id, 10);
+          break;
+        }
+      }
+    }
+
+    var now = Utilities.formatDate(new Date(), 'Asia/Makassar', 'yyyy-MM-dd HH:mm:ss');
+    payload.updated_at = now;
+
+    if (existingId) {
+      payload.id = existingId;
+      updateRowById(SHEET_NAMES.TEMPLATE_PAKTA, existingId, payload);
+      logActivity('UPDATE_TEMPLATE_PAKTA', 'Memperbarui template Pakta Integritas ' + payload.jenis_pakta);
+    } else {
+      payload.created_at = now;
+      var saved = insertRow(SHEET_NAMES.TEMPLATE_PAKTA, payload);
+      existingId = saved ? saved.id : null;
+      logActivity('CREATE_TEMPLATE_PAKTA', 'Menambahkan template Pakta Integritas baru ' + payload.jenis_pakta);
+    }
+
+    invalidateCaches();
+    return { success: true, id: existingId, message: 'Template pakta integritas berhasil disimpan!' };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan template pakta: ' + err.message };
+  }
+}
+
+function apiResetTemplatePakta(jenis) {
+  try {
+    var sheet = getSheet(SHEET_NAMES.TEMPLATE_PAKTA);
+    seedDefaultTemplatePakta(sheet);
+    invalidateCaches();
+    logActivity('RESET_TEMPLATE_PAKTA', 'Mereset template Pakta Integritas ke standar resmi (' + (jenis || 'semua') + ')');
+    var rows = readTable(SHEET_NAMES.TEMPLATE_PAKTA) || [];
+    return { success: true, message: 'Template pakta integritas berhasil dikembalikan ke standar resmi.', templates: rows };
+  } catch (err) {
+    return { success: false, message: 'Gagal mereset template pakta: ' + err.message };
   }
 }
 
@@ -2795,6 +2930,7 @@ function setupSpreadsheetDatabase() {
   ensureSheetHasInitialData(SHEET_NAMES.BERITA_ACARA, getSheet(SHEET_NAMES.BERITA_ACARA));
   ensureSheetHasInitialData(SHEET_NAMES.LOGS, getSheet(SHEET_NAMES.LOGS));
   ensureSheetHasInitialData(SHEET_NAMES.PAKTA_INTEGRITAS, getSheet(SHEET_NAMES.PAKTA_INTEGRITAS));
+  seedDefaultTemplatePakta(getSheet(SHEET_NAMES.TEMPLATE_PAKTA));
 
   invalidateCaches();
   Logger.log('Inisialisasi Database Berhasil Selesai pada: ' + ss.getUrl());
@@ -2810,6 +2946,7 @@ function apiForceReseedAllMasterData() {
     seedDefaultTeachers();
     seedDefaultMapel();
     seedDefaultTemplate();
+    seedDefaultTemplatePakta();
     seedDefaultUsers();
     try { PropertiesService.getScriptProperties().setProperty('sas_db_seeded', '1'); } catch (eProp2) {}
     invalidateCaches();

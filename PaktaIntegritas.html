@@ -286,40 +286,11 @@
                         </tr>
                     </table>
 
-                    <!-- KONTEN IKRAR: PENGAWAS RUANG -->
-                    <div id="prevSectionPengawas" style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
-                        <p style="margin: 0 0 8px 0; text-align: justify;">
-                            Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) <?= (settings && settings.semester_aktif) ? settings.semester_aktif : 'Ganjil' ?> Tahun Ajaran <?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : '2026/2027' ?>, dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:
-                        </p>
-                        <ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;">
-                            <li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li>
-                            <li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li>
-                            <li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li>
-                            <li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li>
-                            <li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li>
-                            <li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li>
-                            <li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li>
-                        </ol>
-                        <p style="margin: 0 0 12px 0; text-align: justify;">
-                            Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.
-                        </p>
-                    </div>
-
-                    <!-- KONTEN IKRAR: PANITIA PELAKSANA -->
-                    <div id="prevSectionPanitia" style="display: none; font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
-                        <p style="margin: 0 0 8px 0; text-align: justify;">
-                            Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) <?= (settings && settings.semester_aktif) ? settings.semester_aktif : 'Ganjil' ?> sebagai berikut:
-                        </p>
-                        <ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;">
-                            <li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li>
-                            <li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li>
-                            <li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li>
-                            <li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li>
-                            <li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li>
-                        </ol>
-                        <p style="margin: 0 0 12px 0; text-align: justify;">
-                            Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.
-                        </p>
+                    <!-- KONTEN IKRAR PAKTA INTEGRITAS DINAMIS -->
+                    <div style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
+                        <p id="prevTeksPembuka" style="margin: 0 0 8px 0; text-align: justify;"></p>
+                        <div id="prevPoinIkrar"></div>
+                        <p id="prevTeksPenutup" style="margin: 8px 0 12px 0; text-align: justify;"></p>
                     </div>
 
                     <!-- TANDA TANGAN PIHAK PERNYATAAN -->
@@ -358,10 +329,52 @@ var isDrawing = false;
 var hasDrawn = false;
 var teacherMap = {};
 
+var DEFAULT_TEMPLATES_PAKTA = {
+    pengawas: {
+        judul: 'PAKTA INTEGRITAS PENGAWAS RUANG',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dalam rangka pelaksanaan kegiatan Sumatif Akhir Semester (SAS) [semester] Tahun Ajaran [tahun_ajaran], dengan ini menyatakan secara sadar dan sungguh-sungguh bahwa saya berkomitmen untuk:',
+        poin_ikrar: '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 4px;">Melaksanakan tugas pengawasan dengan penuh tanggung jawab, disiplin, jujur, dan adil sesuai dengan Prosedur Operasi Standar (POS) Penyelenggaraan SAS yang berlaku.</li><li style="margin-bottom: 4px;">Menjaga kerahasiaan dokumen SAS, termasuk naskah soal, lembar jawaban, dan kunci jawaban, serta tidak membocorkan atau menyebarluaskannya dalam bentuk apapun.</li><li style="margin-bottom: 4px;">Tidak membantu atau memfasilitasi peserta didik dalam melakukan kecurangan (seperti memberikan petunjuk jawaban, memberi kesempatan menyontek, atau mengizinkan kerja sama).</li><li style="margin-bottom: 4px;">Menegakkan tata tertib ujian secara konsisten dan tidak diskriminatif kepada seluruh peserta ujian di ruang yang saya awasi.</li><li style="margin-bottom: 4px;">Memastikan seluruh peserta didik yang berada di ruang pengawasan saya telah menandatangani daftar hadir dan mengikuti ujian dengan tertib.</li><li style="margin-bottom: 4px;">Melaporkan setiap dugaan atau temuan pelanggaran dan kecurangan yang terjadi selama pelaksanaan ujian kepada Ketua Panitia/Kepala Sekolah.</li><li style="margin-bottom: 4px;">Menjaga integritas dan kredibilitas hasil Sumatif Akhir Tahun demi peningkatan mutu pendidikan.</li></ol>',
+        teks_penutup: 'Apabila saya melanggar hal-hal yang telah saya nyatakan dalam Pakta Integritas ini, saya bersedia dikenakan sanksi moral, sanksi administratif, hingga sanksi hukum sesuai dengan peraturan dan ketentuan perundang-undangan yang berlaku.'
+    },
+    panitia: {
+        judul: 'PAKTA INTEGRITAS PANITIA PELAKSANA',
+        subjudul: 'KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN [tahun_ajaran]',
+        teks_pembuka: 'Dengan ini menyatakan telah menyadari, memahami, dan berjanji untuk memegang teguh serta melaksanakan Pakta Integritas Panitia Sumatif Akhir Semester (SAS) [semester] sebagai berikut:',
+        poin_ikrar: '<ol style="margin: 0 0 10px 0; padding-left: 24px; text-align: justify;"><li style="margin-bottom: 5px;">Akan melaksanakan seluruh tugas dan tanggung jawab kepanitiaan dengan jujur, profesional, dan berintegritas tinggi.</li><li style="margin-bottom: 5px;">Akan menjaga kerahasiaan dan keamanan semua dokumen yang terkait dengan pelaksanaan SAS, terutama naskah soal, kunci jawaban, dan data nilai peserta didik.</li><li style="margin-bottom: 5px;">Tidak akan membocorkan, menyebarluaskan, atau memfasilitasi kebocoran naskah soal/jawaban kepada siapapun, baik sebelum, selama, maupun sesudah pelaksanaan SAS.</li><li style="margin-bottom: 5px;">Akan melaksanakan tugas sesuai dengan pedoman dan prosedur pelaksanaan SAS yang telah ditetapkan oleh sekolah/madrasah.</li><li style="margin-bottom: 5px;">Akan bekerja sama dan berkoordinasi dengan seluruh anggota panitia dan pihak terkait demi kelancaran dan kesuksesan pelaksanaan SAS.</li></ol>',
+        teks_penutup: 'Pernyataan ini dibuat dengan kesadaran penuh dan tanpa paksaan dari pihak manapun, serta akan saya laksanakan dengan sebaik-baiknya.'
+    }
+};
+var templatesPaktaData = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES_PAKTA));
+
 onDocumentReady(function() {
     initCanvas();
     populateTeacherDatalist();
     setDefaultDate();
+
+    try {
+        var sDataEl = document.getElementById('serverDataPakta');
+        if (sDataEl && sDataEl.textContent.trim()) {
+            var sData = JSON.parse(sDataEl.textContent);
+            if (sData && Array.isArray(sData.template_pakta)) {
+                sData.template_pakta.forEach(function(tp) {
+                    if (tp.jenis_pakta) templatesPaktaData[tp.jenis_pakta] = tp;
+                });
+            }
+        }
+    } catch (e) {}
+
+    if (window.google && google.script && google.script.run && google.script.run.apiGetTemplatePaktaList) {
+        google.script.run.withSuccessHandler(function(res) {
+            if (res && res.success && Array.isArray(res.templates) && res.templates.length > 0) {
+                res.templates.forEach(function(tp) {
+                    if (tp.jenis_pakta) templatesPaktaData[tp.jenis_pakta] = tp;
+                });
+                updatePiLivePreview();
+            }
+        }).apiGetTemplatePaktaList();
+    }
+
     updatePiLivePreview();
 });
 
@@ -588,11 +601,12 @@ function updatePiLivePreview() {
     var prevJabatan = document.getElementById('prevJabatan');
     var prevLabelJabatan = document.getElementById('prevLabelJabatan');
     var prevDocTitle = document.getElementById('prevDocTitle');
+    var prevSubTitle = document.getElementById('prevSubTitle');
     var prevNamaBawah = document.getElementById('prevNamaBawah');
     var prevNipBawah = document.getElementById('prevNipBawah');
-
-    var sectionPengawas = document.getElementById('prevSectionPengawas');
-    var sectionPanitia = document.getElementById('prevSectionPanitia');
+    var prevTeksPembuka = document.getElementById('prevTeksPembuka');
+    var prevPoinIkrar = document.getElementById('prevPoinIkrar');
+    var prevTeksPenutup = document.getElementById('prevTeksPenutup');
 
     if (prevNama) prevNama.textContent = (nama !== '-') ? nama : '-';
     if (prevNip) prevNip.textContent = (nip !== '-') ? nip : '-';
@@ -600,18 +614,32 @@ function updatePiLivePreview() {
     if (prevNipBawah) prevNipBawah.textContent = 'NIP. ' + ((nip !== '-') ? nip : '-');
 
     if (currentRole === 'panitia') {
-        if (prevDocTitle) prevDocTitle.textContent = 'PAKTA INTEGRITAS PANITIA PELAKSANA';
         if (prevLabelJabatan) prevLabelJabatan.textContent = 'Jabatan dalam panitia';
         if (prevJabatan) prevJabatan.textContent = jabatan || 'Anggota';
-        if (sectionPengawas) sectionPengawas.style.display = 'none';
-        if (sectionPanitia) sectionPanitia.style.display = 'block';
     } else {
-        if (prevDocTitle) prevDocTitle.textContent = 'PAKTA INTEGRITAS PENGAWAS RUANG';
         if (prevLabelJabatan) prevLabelJabatan.textContent = 'Jabatan';
         if (prevJabatan) prevJabatan.textContent = 'Guru Pengawas';
-        if (sectionPengawas) sectionPengawas.style.display = 'block';
-        if (sectionPanitia) sectionPanitia.style.display = 'none';
     }
+
+    var tpl = templatesPaktaData[currentRole] || DEFAULT_TEMPLATES_PAKTA[currentRole];
+    var thn = (document.getElementById('piTahunAjaran') ? document.getElementById('piTahunAjaran').value : '2026/2027');
+    var smt = (document.getElementById('piSemester') ? document.getElementById('piSemester').value : 'Ganjil');
+
+    function parseTokens(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/\[tahun_ajaran\]/g, thn)
+            .replace(/\[semester\]/g, smt)
+            .replace(/\[nama\]/g, (nama !== '-') ? nama : 'Nama')
+            .replace(/\[nip\]/g, (nip !== '-') ? nip : '-')
+            .replace(/\[jabatan\]/g, currentRole === 'panitia' ? (jabatan || 'Anggota') : 'Guru Pengawas');
+    }
+
+    if (prevDocTitle) prevDocTitle.textContent = parseTokens(tpl.judul || (currentRole === 'panitia' ? 'PAKTA INTEGRITAS PANITIA PELAKSANA' : 'PAKTA INTEGRITAS PENGAWAS RUANG'));
+    if (prevSubTitle) prevSubTitle.textContent = parseTokens(tpl.subjudul || ('KEGIATAN SUMATIF AKHIR SEMESTER (SAS) GANJIL TAHUN AJARAN ' + thn));
+    if (prevTeksPembuka) prevTeksPembuka.textContent = parseTokens(tpl.teks_pembuka || '');
+    if (prevPoinIkrar) prevPoinIkrar.innerHTML = parseTokens(tpl.poin_ikrar || '');
+    if (prevTeksPenutup) prevTeksPenutup.textContent = parseTokens(tpl.teks_penutup || '');
 }
 
 function toggleZoomA4(btn) {

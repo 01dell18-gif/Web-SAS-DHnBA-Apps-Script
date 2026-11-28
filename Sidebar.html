@@ -83,7 +83,7 @@
     </div>
 
     <!-- GRUP: PAKTA INTEGRITAS -->
-    <? var isPaktaActive = (typeof currentPage !== 'undefined' && ['pakta-integritas', 'arsip-pakta-integritas'].indexOf(currentPage) !== -1); ?>
+    <? var isPaktaActive = (typeof currentPage !== 'undefined' && ['pakta-integritas', 'arsip-pakta-integritas', 'template-pakta-integritas', 'admin-template-pakta'].indexOf(currentPage) !== -1); ?>
     <div class="sidebar-nav-group <?= isPaktaActive ? 'is-open' : '' ?>" id="groupPaktaIntegritas">
         <button type="button" class="sidebar-group-header <?= isPaktaActive ? 'has-active' : '' ?>" onclick="toggleSidebarGroup(this, event)">
             <span class="group-header-left">
@@ -101,6 +101,10 @@
             <a href="<?= appUrl ?>?page=arsip-pakta-integritas" target="_top" onclick="navigateTo('arsip-pakta-integritas'); return false;" class="sidebar-sub-item <?= (currentPage === 'arsip-pakta-integritas') ? 'active' : '' ?>">
                 <span class="sidebar-sub-bullet"></span>
                 <span class="sidebar-sub-text">Arsip Pakta Integritas</span>
+            </a>
+            <a href="<?= appUrl ?>?page=template-pakta-integritas" target="_top" onclick="navigateTo('template-pakta-integritas'); return false;" class="sidebar-sub-item <?= (currentPage === 'template-pakta-integritas' || currentPage === 'admin-template-pakta') ? 'active' : '' ?>">
+                <span class="sidebar-sub-bullet"></span>
+                <span class="sidebar-sub-text">Template Pakta Integritas</span>
             </a>
         </div>
     </div>
