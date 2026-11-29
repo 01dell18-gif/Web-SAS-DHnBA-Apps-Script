@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.7',
-  build: 'Build 68',
-  releaseDate: '28 November 2026',
+  version: 'v1.6.8',
+  build: 'Build 69',
+  releaseDate: '29 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Fitur Auto-Refresh 15d otomatis setiap 15 detik pada menu Arsip Pakta Integritas Ujian dan Audit & Rekonsiliasi Dokumen Ujian.',
     'Penyesuaian ukuran seluruh menu, navbar, bottom bar, kartu, formulir, tabel, dan drawer di mode mobile agar proporsional dan tidak kebesaran.',
     'Penyelarasan posisi kiri/kanan dan padding A4 (15mm 20mm) pada ekspor PDF Pakta Integritas agar identik dengan Pratinjau.',
     'Perbaikan posisi margin atas dan pencegahan pemotongan tanda tangan saat ekspor PDF Pakta Integritas.',
@@ -2145,6 +2146,22 @@ function apiSavePaktaIntegritas(payload) {
     };
   } catch (err) {
     return { success: false, message: 'Gagal menyimpan pakta integritas: ' + err.message };
+  }
+}
+
+function apiGetRekonsiliasiData() {
+  try {
+    delete _requestTableCache[SHEET_NAMES.ABSENSI];
+    delete _requestTableCache[SHEET_NAMES.BERITA_ACARA];
+    var absensi = readTable(SHEET_NAMES.ABSENSI) || [];
+    var beritaAcara = readTable(SHEET_NAMES.BERITA_ACARA) || [];
+    return {
+      success: true,
+      absensi: absensi,
+      berita_acara: beritaAcara
+    };
+  } catch (err) {
+    return { success: false, message: err.message, absensi: [], berita_acara: [] };
   }
 }
 

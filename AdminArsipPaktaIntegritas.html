@@ -17,7 +17,11 @@
                 <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Arsip Pakta Integritas Ujian</h1>
                 <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Daftar dokumen pernyataan integritas resmi Pengawas Ruang dan Panitia Pelaksana</p>
             </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <label class="auto-refresh-pill" title="Tarik ulang data arsip dari database setiap 15 detik">
+                    <input type="checkbox" id="chkAutoRefreshPakta" checked onchange="toggleAutoRefreshPakta(this.checked)">
+                    <span>Auto-Refresh 15d</span>
+                </label>
                 <a href="<?= appUrl ?>?page=pakta-integritas" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="btn btn-primary btn-sm">
                     <i class="bi bi-plus-circle"></i> Buat Pakta Baru
                 </a>
@@ -95,6 +99,8 @@
 
 <script>
 var paktaList = [];
+var paktaAutoRefreshTimer = null;
+var isPaktaLoading = false;
 
 function escapeHtml(text) {
     if (text === null || text === undefined) return '';
@@ -108,15 +114,47 @@ function escapeHtml(text) {
 
 onDocumentReady(function() {
     loadPaktaData();
+    startAutoRefreshPakta();
+    document.addEventListener('visibilitychange', function() {
+        var chk = document.getElementById('chkAutoRefreshPakta');
+        if (!document.hidden && chk && chk.checked) {
+            loadPaktaData(true);
+        }
+    });
 });
 
-function loadPaktaData() {
+function startAutoRefreshPakta() {
+    if (paktaAutoRefreshTimer) clearInterval(paktaAutoRefreshTimer);
+    paktaAutoRefreshTimer = setInterval(function() {
+        var chk = document.getElementById('chkAutoRefreshPakta');
+        if (!document.hidden && chk && chk.checked) {
+            loadPaktaData(true);
+        }
+    }, 15000);
+}
+
+function toggleAutoRefreshPakta(enabled) {
+    if (enabled) {
+        loadPaktaData(true);
+        startAutoRefreshPakta();
+    } else if (paktaAutoRefreshTimer) {
+        clearInterval(paktaAutoRefreshTimer);
+        paktaAutoRefreshTimer = null;
+    }
+}
+
+function loadPaktaData(isAuto) {
+    if (isAuto && isPaktaLoading) return;
+    isPaktaLoading = true;
     google.script.run
         .withSuccessHandler(function(res) {
+            isPaktaLoading = false;
             paktaList = (res && res.data) ? res.data : [];
-            renderPaktaTable(paktaList);
+            filterPaktaTable();
         })
         .withFailureHandler(function(err) {
+            isPaktaLoading = false;
+            if (isAuto) return;
             var tbody = document.getElementById('tablePaktaBody');
             if (tbody) {
                 tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:2rem; color:var(--danger);">' +

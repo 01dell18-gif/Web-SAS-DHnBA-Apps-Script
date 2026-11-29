@@ -17,7 +17,11 @@
                 <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-heading); margin: 0;">Audit & Rekonsiliasi Dokumen Ujian</h1>
                 <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Pencocokan silang otomatis antara Daftar Hadir dan Berita Acara untuk memastikan kelengkapan sesi</p>
             </div>
-            <div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <label class="auto-refresh-pill" title="Tarik ulang data dokumen ujian dari database setiap 15 detik">
+                    <input type="checkbox" id="chkAutoRefreshRekon" checked onchange="toggleAutoRefreshRekon(this.checked)">
+                    <span>Auto-Refresh 15d</span>
+                </label>
                 <button type="button" class="btn btn-danger-soft btn-sm" onclick="confirmResetAllDocs()">
                     <i class="bi bi-trash3"></i> Hapus Seluruh Dokumen Ujian
                 </button>
@@ -90,55 +94,107 @@
 <script>
 var reconciledSessions = [];
 var activeRekonFilter = 'all';
+var rekonAutoRefreshTimer = null;
+var isRekonRefreshing = false;
 
 onDocumentReady(function() {
     loadRekonData();
+    startAutoRefreshRekon();
+    document.addEventListener('visibilitychange', function() {
+        var chk = document.getElementById('chkAutoRefreshRekon');
+        if (!document.hidden && chk && chk.checked) {
+            refreshRekonFromDb();
+        }
+    });
 });
+
+function startAutoRefreshRekon() {
+    if (rekonAutoRefreshTimer) clearInterval(rekonAutoRefreshTimer);
+    rekonAutoRefreshTimer = setInterval(function() {
+        var chk = document.getElementById('chkAutoRefreshRekon');
+        if (!document.hidden && chk && chk.checked) {
+            refreshRekonFromDb();
+        }
+    }, 15000);
+}
+
+function toggleAutoRefreshRekon(enabled) {
+    if (enabled) {
+        refreshRekonFromDb(true);
+        startAutoRefreshRekon();
+    } else if (rekonAutoRefreshTimer) {
+        clearInterval(rekonAutoRefreshTimer);
+        rekonAutoRefreshTimer = null;
+    }
+}
+
+function buildRekonSessions(absensiList, beritaAcaraList) {
+    var map = {};
+    (absensiList || []).forEach(function(a) {
+        var key = a.tanggal_ujian + '||' + a.class_id + '||' + (a.mata_pelajaran || '').trim().toLowerCase();
+        if (!map[key]) {
+            map[key] = {
+                tanggal: a.tanggal_ujian,
+                class_id: a.class_id,
+                nama_kelas: a.nama_kelas,
+                mata_pelajaran: a.mata_pelajaran,
+                dh: a,
+                ba: null
+            };
+        } else {
+            map[key].dh = a;
+        }
+    });
+
+    (beritaAcaraList || []).forEach(function(b) {
+        var key = b.tanggal_ujian + '||' + b.class_id + '||' + (b.mata_pelajaran || '').trim().toLowerCase();
+        if (!map[key]) {
+            map[key] = {
+                tanggal: b.tanggal_ujian,
+                class_id: b.class_id,
+                nama_kelas: b.nama_kelas,
+                mata_pelajaran: b.mata_pelajaran,
+                dh: null,
+                ba: b
+            };
+        } else {
+            map[key].ba = b;
+        }
+    });
+
+    reconciledSessions = Object.values(map).sort(function(x, y) {
+        return (y.tanggal || '').localeCompare(x.tanggal || '');
+    });
+
+    renderRekonTable();
+}
 
 function loadRekonData() {
     window.AppStore.loadInitialData(function(data) {
         if (!data) return;
         window.AppStore.data = data;
-        
-        var map = {};
-        (data.absensi || []).forEach(function(a) {
-            var key = a.tanggal_ujian + '||' + a.class_id + '||' + (a.mata_pelajaran || '').trim().toLowerCase();
-            if (!map[key]) {
-                map[key] = {
-                    tanggal: a.tanggal_ujian,
-                    class_id: a.class_id,
-                    nama_kelas: a.nama_kelas,
-                    mata_pelajaran: a.mata_pelajaran,
-                    dh: a,
-                    ba: null
-                };
-            } else {
-                map[key].dh = a;
-            }
-        });
-
-        (data.berita_acara || []).forEach(function(b) {
-            var key = b.tanggal_ujian + '||' + b.class_id + '||' + (b.mata_pelajaran || '').trim().toLowerCase();
-            if (!map[key]) {
-                map[key] = {
-                    tanggal: b.tanggal_ujian,
-                    class_id: b.class_id,
-                    nama_kelas: b.nama_kelas,
-                    mata_pelajaran: b.mata_pelajaran,
-                    dh: null,
-                    ba: b
-                };
-            } else {
-                map[key].ba = b;
-            }
-        });
-
-        reconciledSessions = Object.values(map).sort(function(x, y) {
-            return (y.tanggal || '').localeCompare(x.tanggal || '');
-        });
-
-        renderRekonTable();
+        buildRekonSessions(data.absensi, data.berita_acara);
     });
+}
+
+function refreshRekonFromDb(force) {
+    if (!force && isRekonRefreshing) return;
+    isRekonRefreshing = true;
+    google.script.run
+        .withSuccessHandler(function(res) {
+            isRekonRefreshing = false;
+            if (res && res.success !== false) {
+                if (window.AppStore && window.AppStore.data) {
+                    window.AppStore.data.absensi = res.absensi || [];
+                    window.AppStore.data.berita_acara = res.berita_acara || [];
+                }
+                buildRekonSessions(res.absensi, res.berita_acara);
+            }
+        })
+        .withFailureHandler(function() {
+            isRekonRefreshing = false;
+        })
+        .apiGetRekonsiliasiData();
 }
 
 function setRekonFilter(st) {
@@ -213,7 +269,8 @@ function confirmResetAllDocs() {
             google.script.run
                 .withSuccessHandler(function() {
                     showGlobalNotificationDialog('Berhasil', 'Seluruh dokumen ujian (Daftar Hadir & Berita Acara) telah dibersihkan.', 'success');
-                    loadRekonData();
+                    if (window.AppStore && window.AppStore.clearClientCache) window.AppStore.clearClientCache();
+                    refreshRekonFromDb(true);
                 })
                 .apiDeleteAllDocs();
         },
