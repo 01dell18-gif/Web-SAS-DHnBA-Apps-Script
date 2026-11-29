@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.8',
-  build: 'Build 69',
+  version: 'v1.6.9',
+  build: 'Build 70',
   releaseDate: '29 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Perbaikan resolusi URL aplikasi (/exec) agar navigasi Admin, Dashboard, dan menu lain tidak mengarah ke URL /dev.',
     'Fitur Auto-Refresh 15d otomatis setiap 15 detik pada menu Arsip Pakta Integritas Ujian dan Audit & Rekonsiliasi Dokumen Ujian.',
     'Penyesuaian ukuran seluruh menu, navbar, bottom bar, kartu, formulir, tabel, dan drawer di mode mobile agar proporsional dan tidak kebesaran.',
     'Penyelarasan posisi kiri/kanan dan padding A4 (15mm 20mm) pada ekspor PDF Pakta Integritas agar identik dengan Pratinjau.',
@@ -253,30 +254,48 @@ function include(filename, data) {
   return t.evaluate().getContent();
 }
 
+function normalizeWebAppServiceUrl(raw) {
+  var u = String(raw || '').trim().split('?')[0].split('#')[0];
+  if (!u || u.indexOf('/macros/s/') === -1) return '';
+  return u;
+}
+
+function isExecWebAppUrl(url) {
+  return /\/exec$/i.test(String(url || '').trim());
+}
+
+function isDevWebAppUrl(url) {
+  return /\/dev$/i.test(String(url || '').trim());
+}
+
 function getAppUrl() {
+  var fallback = '';
   try {
     var settings = getSettingsMap();
-    var customAppUrl = settings ? String(settings.web_app_url || settings.app_url || '').trim() : '';
-    if (customAppUrl && customAppUrl.indexOf('/macros/s/') !== -1) {
-      return customAppUrl.split('?')[0].split('#')[0];
+    var customAppUrl = normalizeWebAppServiceUrl(settings ? (settings.web_app_url || settings.app_url || '') : '');
+    if (customAppUrl) {
+      if (isExecWebAppUrl(customAppUrl)) return customAppUrl;
+      if (!isDevWebAppUrl(customAppUrl) && !fallback) fallback = customAppUrl;
     }
   } catch (e) {}
 
   try {
-    var propsUrl = PropertiesService.getScriptProperties().getProperty('WEB_APP_URL');
-    if (propsUrl && propsUrl.indexOf('/macros/s/') !== -1) {
-      return String(propsUrl).trim().split('?')[0].split('#')[0];
+    var propsUrl = normalizeWebAppServiceUrl(PropertiesService.getScriptProperties().getProperty('WEB_APP_URL'));
+    if (propsUrl) {
+      if (isExecWebAppUrl(propsUrl)) return propsUrl;
+      if (!isDevWebAppUrl(propsUrl) && !fallback) fallback = propsUrl;
     }
   } catch (e) {}
 
   try {
-    var url = ScriptApp.getService().getUrl();
-    if (url && url.indexOf('/macros/s/') !== -1) {
-      return String(url).trim().split('?')[0].split('#')[0];
+    var url = normalizeWebAppServiceUrl(ScriptApp.getService().getUrl());
+    if (url) {
+      if (isExecWebAppUrl(url)) return url;
+      if (!fallback) fallback = url;
     }
   } catch (e) {}
 
-  return '';
+  return fallback;
 }
 
 function renderTemplate(filename) {
@@ -2654,6 +2673,17 @@ function apiSavePengaturan(payload) {
   var listTh = payload.daftar_tahun_ajaran !== undefined ? payload.daftar_tahun_ajaran : (currentSettings.daftar_tahun_ajaran || ['2026/2027', '2027/2028']);
   if (listTh && Array.isArray(listTh)) listTh = JSON.stringify(listTh);
 
+  var rawWebAppInput = payload.web_app_url !== undefined ? String(payload.web_app_url).trim().split('?')[0].split('#')[0] : null;
+  if (rawWebAppInput && isDevWebAppUrl(rawWebAppInput)) {
+    return {
+      success: false,
+      message: 'Link Deploy Web App yang dimasukkan berakhiran /dev (URL uji coba khusus pemilik script). Harap gunakan URL Deploy resmi yang berakhiran /exec dari menu Terapkan > Kelola Penerapan.'
+    };
+  }
+  var fallbackSavedWebUrl = normalizeWebAppServiceUrl(currentSettings.web_app_url || currentSettings.app_url || '');
+  if (isDevWebAppUrl(fallbackSavedWebUrl)) fallbackSavedWebUrl = '';
+  var finalWebAppUrl = (rawWebAppInput !== null) ? rawWebAppInput : fallbackSavedWebUrl;
+
   // Canonical keys only - NO DUPLICATES in spreadsheet!
   var cleanPayload = {
     'kop_mode': payload.kop_mode !== undefined ? payload.kop_mode : (currentSettings.kop_mode || 'image'),
@@ -2667,7 +2697,7 @@ function apiSavePengaturan(payload) {
     'nama_sekolah': schoolName,
     'alamat_sekolah': payload.alamat_sekolah !== undefined ? payload.alamat_sekolah : (currentSettings.alamat_sekolah || ''),
     'google_drive_folder_url': driveFolderUrl,
-    'web_app_url': payload.web_app_url !== undefined ? String(payload.web_app_url).trim() : (currentSettings.web_app_url || currentSettings.app_url || ''),
+    'web_app_url': finalWebAppUrl,
     'tahun_ajaran_aktif': tahunAktif,
     'semester_aktif': semAktif,
     'daftar_tahun_ajaran': listTh || JSON.stringify(['2026/2027', '2027/2028']),
@@ -2696,6 +2726,14 @@ function apiSavePengaturan(payload) {
       sheet.deleteRow(currentRows[i]._row);
     }
   }
+
+  try {
+    if (finalWebAppUrl && isExecWebAppUrl(finalWebAppUrl)) {
+      PropertiesService.getScriptProperties().setProperty('WEB_APP_URL', finalWebAppUrl);
+    } else if (rawWebAppInput === '') {
+      PropertiesService.getScriptProperties().deleteProperty('WEB_APP_URL');
+    }
+  } catch (ePropUrl) {}
 
   invalidateCaches();
   logActivity('UPDATE_SETTINGS', 'Memperbarui pengaturan sekolah resmi (format tunggal tanpa duplikasi)');
@@ -3206,8 +3244,23 @@ function apiGetDatabaseInfo() {
 
 function apiGetCurrentServiceUrl() {
   try {
-    var url = ScriptApp.getService().getUrl() || '';
-    return { success: true, url: url };
+    var bestUrl = getAppUrl();
+    if (bestUrl && isExecWebAppUrl(bestUrl)) {
+      return { success: true, url: bestUrl };
+    }
+    var rawSvc = normalizeWebAppServiceUrl(ScriptApp.getService().getUrl());
+    if (rawSvc && isExecWebAppUrl(rawSvc)) {
+      return { success: true, url: rawSvc };
+    }
+    if (isDevWebAppUrl(rawSvc) || isDevWebAppUrl(bestUrl)) {
+      return {
+        success: false,
+        isDev: true,
+        url: '',
+        message: 'Apps Script hanya mengembalikan URL /dev (khusus pemilik script). Silakan salin link /exec dari menu Terapkan > Kelola Penerapan di editor Apps Script lalu tempelkan ke kolom Link Deploy Web App.'
+      };
+    }
+    return { success: !!bestUrl, url: bestUrl || '' };
   } catch (e) {
     return { success: false, message: e.message, url: '' };
   }

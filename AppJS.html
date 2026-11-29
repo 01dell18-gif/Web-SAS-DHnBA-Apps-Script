@@ -10,28 +10,57 @@ window.CURRENT_PAGE = '<?= currentPage ?>';
 
 // Universal Navigation Helpers for Google Apps Script Web App
 function getAppUrl() {
-    var base = window.APP_URL || '';
-    if (base && base.indexOf('/macros/s/') !== -1) {
-        return base.split('?')[0].split('#')[0];
+    function cleanMacroUrl(raw) {
+        var s = String(raw || '').trim();
+        if (!s || s.indexOf('/macros/s/') === -1) return '';
+        return s.split('?')[0].split('#')[0];
+    }
+    function isExecUrl(u) {
+        return /\/exec$/i.test(String(u || ''));
+    }
+
+    var candidates = [];
+    try {
+        if (window.top && window.top.location && window.top.location.href) {
+            var topU = cleanMacroUrl(window.top.location.href);
+            if (topU) candidates.push(topU);
+        }
+    } catch (e) {}
+
+    try {
+        if (document.referrer) {
+            var refU = cleanMacroUrl(document.referrer);
+            if (refU) candidates.push(refU);
+        }
+    } catch (e) {}
+
+    var serverU = cleanMacroUrl(window.APP_URL || '');
+    if (serverU) candidates.push(serverU);
+
+    try {
+        if (window.location && window.location.href) {
+            var locU = cleanMacroUrl(window.location.href);
+            if (locU) candidates.push(locU);
+        }
+    } catch (e) {}
+
+    for (var i = 0; i < candidates.length; i++) {
+        if (isExecUrl(candidates[i])) {
+            try { localStorage.setItem('sas_exec_app_url', candidates[i]); } catch (eLs) {}
+            return candidates[i];
+        }
     }
 
     try {
-        if (window.top && window.top.location && window.top.location.href && window.top.location.href.indexOf('/macros/s/') !== -1) {
-            return window.top.location.href.split('?')[0].split('#')[0];
+        var cachedExec = cleanMacroUrl(localStorage.getItem('sas_exec_app_url') || '');
+        if (cachedExec && isExecUrl(cachedExec)) {
+            return cachedExec;
         }
-    } catch (e) {}
+    } catch (eLs2) {}
 
-    try {
-        if (document.referrer && document.referrer.indexOf('/macros/s/') !== -1) {
-            return document.referrer.split('?')[0].split('#')[0];
-        }
-    } catch (e) {}
-
-    try {
-        if (window.location && window.location.href && window.location.href.indexOf('/macros/s/') !== -1) {
-            return window.location.href.split('?')[0].split('#')[0];
-        }
-    } catch (e) {}
+    if (candidates.length > 0) {
+        return candidates[0];
+    }
 
     return '';
 }

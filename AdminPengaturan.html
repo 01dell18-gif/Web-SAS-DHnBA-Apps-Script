@@ -468,10 +468,14 @@
                     <div class="form-group" style="margin-bottom: 1rem;">
                         <label class="form-label" for="set_web_app_url">Link Deploy Web App (<code>web_app_url</code>)</label>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <input type="url" id="set_web_app_url" class="form-control" style="flex: 1; min-width: 240px;" placeholder="https://script.google.com/macros/s/.../exec (kosongkan untuk deteksi otomatis)" value="<?= (settings && (settings.web_app_url || settings.app_url)) ? (settings.web_app_url || settings.app_url) : '' ?>">
+                            <input type="url" id="set_web_app_url" class="form-control" style="flex: 1; min-width: 240px;" placeholder="https://script.google.com/macros/s/.../exec (wajib berakhiran /exec)" value="<?= (settings && (settings.web_app_url || settings.app_url) && !/\/dev$/i.test(String(settings.web_app_url || settings.app_url).trim())) ? (settings.web_app_url || settings.app_url) : '' ?>" oninput="updateWebAppUrlDevWarning()">
                             <button type="button" class="btn btn-secondary" onclick="detectCurrentDeployUrl()" title="Ambil URL Deploy aktif dari Google Apps Script"><i class="bi bi-magic"></i> Deteksi URL Deploy</button>
                         </div>
-                        <div class="form-text">Tersimpan di sheet <code>Pengaturan</code>. Prioritas utama sistem jika diisi; jika dikosongkan, sistem otomatis mengikuti URL deploy aktif Apps Script. Klik tombol <strong>Perbarui Seluruh Pengaturan Sistem</strong> di bawah setelah mengubah.</div>
+                        <div id="webAppUrlDevWarning" class="alert alert-warning" style="display: none; margin-top: 6px; margin-bottom: 4px; font-size: 0.78rem;">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>Perhatian: URL deploy terdeteksi <code>/dev</code> atau belum disetel ke link <code>/exec</code>. Akun Google lain tidak bisa mengakses halaman <code>/dev</code>. Salin link <strong>URL Aplikasi Web (<code>.../exec</code>)</strong> dari editor Apps Script (<em>Terapkan &gt; Kelola Penerapan</em>), tempel ke kolom di atas, lalu klik <strong>Perbarui Seluruh Pengaturan Sistem</strong>.</span>
+                        </div>
+                        <div class="form-text">Tersimpan di sheet <code>Pengaturan</code>. Wajib memakai URL berakhiran <code>/exec</code> agar navigasi ke Dashboard &amp; menu lain bisa diakses oleh seluruh akun. Klik tombol <strong>Perbarui Seluruh Pengaturan Sistem</strong> di bawah setelah mengubah.</div>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 1.25rem; padding-top: 0.75rem; border-top: 1px dashed #e2e8f0;">
@@ -799,7 +803,9 @@ function loadInitialSettings(showToast) {
             document.getElementById('set_semester_aktif').value = s.semester_aktif || s.default_semester || 'Ganjil';
             document.getElementById('set_drive_url').value = s.google_drive_folder_url || s.drive_folder_url || '';
             if (document.getElementById('set_web_app_url')) {
-                document.getElementById('set_web_app_url').value = s.web_app_url || s.app_url || '';
+                var savedWebUrl = String(s.web_app_url || s.app_url || '').trim();
+                document.getElementById('set_web_app_url').value = /\/dev$/i.test(savedWebUrl) ? '' : savedWebUrl;
+                updateWebAppUrlDevWarning(savedWebUrl);
             }
             document.getElementById('set_kop_1').value = s.kop_baris_1 || '';
             document.getElementById('set_kop_2').value = s.kop_baris_2 || '';
@@ -1131,6 +1137,10 @@ function handleSaveSettings(e) {
         .withSuccessHandler(function(res) {
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-check-circle"></i> Perbarui Seluruh Pengaturan Sistem';
+            if (res && res.success === false) {
+                showGlobalNotificationDialog('Peringatan', res.message || 'Gagal menyimpan pengaturan.', 'warning');
+                return;
+            }
             showGlobalNotificationDialog('Berhasil', 'Pengaturan sekolah, logo, kop surat, dan konfigurasi sistem berhasil disimpan ke sheet Pengaturan Google Spreadsheet!', 'success', function() {
                 safeReload('pengaturan');
             });
@@ -1160,7 +1170,10 @@ function loadDatabaseInfo(showToast) {
                 var inputSsEl = document.getElementById('set_custom_spreadsheet_url');
                 if (inputSsEl && res.spreadsheetUrl) inputSsEl.value = res.spreadsheetUrl;
                 var inputDeployEl = document.getElementById('set_web_app_url');
-                if (inputDeployEl && !inputDeployEl.value && res.webAppUrl) inputDeployEl.value = res.webAppUrl;
+                if (inputDeployEl && !inputDeployEl.value && res.webAppUrl && !/\/dev$/i.test(String(res.webAppUrl).trim())) {
+                    inputDeployEl.value = res.webAppUrl;
+                }
+                updateWebAppUrlDevWarning(res.webAppUrl || '');
                 if (showToast) showGlobalToast('Info database diperbarui: ' + (res.name || ''), 'success');
             } else if (showToast) {
                 showGlobalToast('Gagal memuat info database: ' + (res && res.message ? res.message : ''), 'danger');
@@ -1172,20 +1185,38 @@ function loadDatabaseInfo(showToast) {
         .apiGetDatabaseInfo();
 }
 
+function updateWebAppUrlDevWarning(optSavedVal) {
+    var warnEl = document.getElementById('webAppUrlDevWarning');
+    var inputEl = document.getElementById('set_web_app_url');
+    if (!warnEl) return;
+    var val = inputEl ? inputEl.value.trim() : '';
+    var saved = String(optSavedVal || '').trim();
+    var runtimeUrl = (typeof getAppUrl === 'function') ? getAppUrl() : (window.APP_URL || '');
+    var isDevProblem = /\/dev$/i.test(val) || /\/dev$/i.test(saved) || (!val && /\/dev$/i.test(runtimeUrl));
+    warnEl.style.display = isDevProblem ? 'flex' : 'none';
+}
+
 function detectCurrentDeployUrl() {
     var input = document.getElementById('set_web_app_url');
+    var clientDetected = (typeof getAppUrl === 'function') ? (getAppUrl() || '') : '';
+    if (clientDetected && /\/exec$/i.test(clientDetected)) {
+        if (input) input.value = clientDetected;
+        updateWebAppUrlDevWarning();
+        showGlobalToast('URL Deploy /exec aktif terdeteksi! Klik "Perbarui Seluruh Pengaturan Sistem" untuk menyimpannya.', 'success');
+        return;
+    }
+
     showGlobalToast('Mendeteksi URL Deploy Web App aktif...', 'info');
     google.script.run
         .withSuccessHandler(function(res) {
             var detected = (res && res.url) ? String(res.url).trim() : '';
-            if (!detected && typeof getAppUrl === 'function') {
-                detected = getAppUrl() || '';
-            }
-            if (detected && input) {
+            if (detected && /\/exec$/i.test(detected) && input) {
                 input.value = detected;
-                showGlobalToast('URL Deploy terdeteksi! Klik "Perbarui Seluruh Pengaturan Sistem" untuk menyimpannya ke database.', 'success');
+                updateWebAppUrlDevWarning();
+                showGlobalToast('URL Deploy /exec terdeteksi! Klik "Perbarui Seluruh Pengaturan Sistem" untuk menyimpannya ke database.', 'success');
             } else {
-                showGlobalToast('URL Deploy aktif tidak terdeteksi otomatis. Tempelkan link /exec secara manual.', 'warning');
+                updateWebAppUrlDevWarning(detected);
+                showGlobalToast((res && res.message) ? res.message : 'URL Deploy /exec belum terdeteksi otomatis. Salin & tempel link /exec secara manual.', 'warning');
             }
         })
         .withFailureHandler(function(err) {
