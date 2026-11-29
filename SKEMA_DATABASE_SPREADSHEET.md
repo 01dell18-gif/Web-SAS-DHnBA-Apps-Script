@@ -1,11 +1,11 @@
 # SKEMA BASIS DATA GOOGLE SPREADSHEET (DATABASE SAS)
 
-Dokumentasi rancangan relasional 10 Sheet/Tabel di Google Sheets untuk aplikasi **Generator Administrasi Ujian (Daftar Hadir & Berita Acara)** — **SMK NEGERI FYJ CHANNEL**.
+Dokumentasi struktur **12 Sheet / Tabel Relasional** di Google Sheets untuk aplikasi **Sistem Administrasi Ujian (SAS)** — **SMK NEGERI FYJ CHANNEL** (`v1.6.9 / Build 70`).
 
-**Target Spreadsheet Database:**
-- **URL**: `https://docs.google.com/spreadsheets/d/1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y/edit?usp=sharing`
+**Target Spreadsheet Bawaan (`TARGET_SPREADSHEET_ID` di `Code.gs`):**
+- **URL**: `https://docs.google.com/spreadsheets/d/1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y/edit`
 - **Spreadsheet ID**: `1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y`
-- **Status Koneksi**: Terhubung Langsung & Live Bidirectional Sync
+- **Ganti Database Tanpa Edit Kode**: Dapat diganti kapan saja melalui **Menu Pengaturan > Bagian 5** (tersimpan di `ScriptProperties` key `CUSTOM_SPREADSHEET_ID`).
 
 ---
 
@@ -13,306 +13,358 @@ Dokumentasi rancangan relasional 10 Sheet/Tabel di Google Sheets untuk aplikasi 
 
 Google Spreadsheet difungsikan sebagai basis data relasional serverless:
 
-- **Sheet sebagai Tabel**: Masing-masing sheet bertindak sebagai tabel data independen.
-- **Baris 1 sebagai Nama Kolom (Header)**.
-- **Baris 2 ke Bawah sebagai Baris Data (Records)**.
-- **Auto-Initialization**: Fungsi `setupSpreadsheetDatabase()` dan `jalankanIsiDataAwal()` di [Code.gs](file:///d:/Downloads/Share-DKV%20F/COBA/ambil%20coba/Code.gs) otomatis membuat sheet yang belum ada, menyusun header tebal, membekukan baris pertama (*frozen header*), dan mengisi data awal (*seeder*) secara instan.
-- **Lapis Akses Cepat (*High-Speed Caching Layer*)**:
-  - `CacheService.getScriptCache()`: Menyimpan cache memori tabel per-sheet selama 30 menit untuk waktu baca **< 10 milidetik**.
-  - `_requestTableCache`: Mencegah pembacaan berulang dalam 1 siklus eksekusi Apps Script.
-  - `apiGetInitialData()`: Menyatukan pembacaan 9 entitas menjadi **1 kali round-trip**, mengeliminasi *network waterfall delay*.
-- **Universal Save Handler**: Fungsi `apiSaveDatabase(payload)` melayani penyimpanan atomik dan pembaruan massal (*bulk sync*) langsung ke Google Sheets dengan proteksi tabel agar tidak terhapus secara tidak sengaja.
+- **Sheet sebagai Tabel**: Setiap sheet merepresentasikan 1 entitas/tabel.
+- **Baris 1 sebagai Header Kolom**, **Baris 2+ sebagai Data (Records)**.
+- **Auto-Initialization**: Fungsi `setupSpreadsheetDatabase()` dan `ensureAllMasterSheetsSeeded()` di [Code.gs](Code.gs) otomatis membuat sheet yang belum ada beserta header tebal (*bold*) dan data awal bawaan.
+- **Lapis Akses Cepat & Caching**:
+  - `CacheService.getScriptCache()` (termasuk *chunked caching* `getLargeScriptCacheJson` / `putLargeScriptCacheJson` untuk payload > 90 KB seperti `sas_initial_data_bundle`, `sas_kop_base64`, dan `sas_logo_base64`).
+  - `_requestTableCache` untuk memoization bacaan tabel per request.
+  - `apiGetInitialData()` menyatukan pembacaan data utama aplikasi dalam 1 panggilan server, sedangkan `apiGetRekonsiliasiData()` dan `apiGetPaktaIntegritasArchives()` membaca langsung dari Spreadsheet untuk mendukung *Auto-Refresh 15d*.
 
 ```mermaid
 erDiagram
-    Kelas ||--o{ Siswa : "memiliki (class_id)"
-    Kelas ||--o{ ArsipDokumen : "direferensikan (class_id / nama_kelas)"
-    Guru ||--o{ ArsipDokumen : "pengawas_1 / pengawas_2"
-    Guru ||--o{ Users : "referensi nama user"
-    TemplateUjian ||--o{ ArsipDokumen : "format redaksi ujian"
-    Pengaturan ||--|| TemplateUjian : "active_template_id"
-    MataPelajaran ||--o{ ArsipDokumen : "mata_pelajaran"
-    TahunAjaran ||--o{ ArsipDokumen : "tahun_ajaran"
+    Kelas ||--o{ Siswa : "class_id"
+    Kelas ||--o{ Absensi : "class_id / nama_kelas"
+    Kelas ||--o{ BeritaAcara : "class_id / nama_kelas"
+    TemplateUjian ||--o{ BeritaAcara : "template_id"
+    Guru ||--o{ Absensi : "pengawas_1 / pengawas_2"
+    Guru ||--o{ BeritaAcara : "pengawas_1 / pengawas_2"
+    Guru ||--o{ PaktaIntegritas : "nama_lengkap / nip"
+
+    Pengaturan {
+        string setting_key PK
+        string setting_value
+    }
 
     Kelas {
         int id PK
         string nama_kelas
         string tingkat
         string program_keahlian
-        int is_active
+        int aktif
     }
 
     Siswa {
         int id PK
         int class_id FK
+        string nama_kelas
         string nis
+        string nisn
         string nama
+        string program_keahlian
+        int aktif
     }
 
     Guru {
         int id PK
         string nama
         string nip
-        string mapel
         string jabatan
-        int is_active
+        int aktif
     }
 
-    MataPelajaran {
+    Mapel {
         int id PK
+        string kode_mapel
         string nama_mapel
-    }
-
-    TahunAjaran {
-        int id PK
-        string tahun_ajaran
+        string kelompok
+        int aktif
     }
 
     TemplateUjian {
         int id PK
         string nama_ujian
         string tahun_ajaran
-        string semester
         string judul_berita_acara
         string redaksi_isi
-        string redaksi_pembuka
-        string redaksi_poin_1
-        string redaksi_poin_2
-        string label_catatan
         int aktif
     }
 
-    ArsipDokumen {
+    Absensi {
         int id PK
-        string type
-        string title
-        string filename
-        string nama_ujian
-        string tahun_ajaran
-        string semester
-        string tanggal_ujian
-        string mata_pelajaran
-        string nama_kelas
         int class_id FK
-        string ruang
-        int peserta_seharusnya
+        string nama_kelas
+        string mata_pelajaran
+        string tanggal_ujian
         int peserta_hadir
-        int peserta_tidak_hadir
-        string siswa_tidak_hadir
-        string nama_pengawas_1
-        string nip_pengawas_1
-        string nama_pengawas_2
-        string nip_pengawas_2
-        string html_content
-        string created_at
+        int total_peserta
+        string data_siswa
+    }
+
+    BeritaAcara {
+        int id PK
+        int template_id FK
+        int class_id FK
+        string nama_kelas
+        string mata_pelajaran
+        string tanggal_ujian
+        int peserta_hadir
+        string foto_dokumentasi
+    }
+
+    PaktaIntegritas {
+        int id PK
+        string jenis_pakta
+        string nama_lengkap
+        string nip
+        string jabatan
+        string tanggal_pernyataan
+        string drive_file_id
+        string drive_file_url
+        string ttd_digital
+    }
+
+    TemplatePaktaIntegritas {
+        int id PK
+        string jenis_pakta
+        string nama_template
+        string judul
+        string subjudul
+        string poin_ikrar
     }
 
     Users {
         int id PK
         string username
         string password
-        string nama
+        string nama_lengkap
         string role
-        string created_at
     }
 
-    Pengaturan {
-        string key PK
-        string value
+    ActivityLogs {
+        int id PK
+        string waktu
+        string aktivitas
+        string keterangan
+        string ip_address
     }
 ```
 
 ---
 
-## 📋 2. Rincian 9 Sheet Database
+## 📋 2. Rincian Lengkap 12 Sheet Database (`SHEET_NAMES` di `Code.gs`)
 
-### 1. Sheet `Pengaturan`
+### 1. Sheet `Pengaturan` (`SHEET_NAMES.SETTINGS`)
 
-Menyimpan konfigurasi identitas sekolah, logo, kop surat, semester, master tahun ajaran, dan folder Google Drive Arsip.
-
-| Kolom | Tipe Data | Keterangan | Contoh Nilai |
-| :--- | :--- | :--- | :--- |
-| `setting_key` | String (PK) | Kunci konfigurasi tunggal resmi | `nama_sekolah` |
-| `setting_value` | String / JSON | Nilai konfigurasi / URL thumbnail Google Drive / JSON array | `SMK NEGERI FYJ CHANNEL` |
-
-**Daftar 18 Kunci Standar Tunggal (Diselaraskan Runtut Sesuai Menu Pengaturan & Terseeder Otomatis Tanpa Duplikasi):**
-
-1. **Seksi Kop Surat Resmi A4**:
-   - `kop_mode`: Mode kop dokumen (`image` untuk banner lengkap, atau `text` untuk mode teks & logo terpisah).
-   - `kop_header`: URL Gambar Thumbnail Google Drive banner resmi kop surat A4 (`https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600`).
-   - `kop_baris_1`: `PEMERINTAH PROVINSI FYJ`
-   - `kop_baris_2`: `DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA`
-   - `kop_baris_3`: `SMK NEGERI FYJ CHANNEL`
-   - `kop_telepon`: Kontak telepon dan email sekolah (`Telp. (0300) 2002 | Email: smkn@yahoo.com`).
-   - `kop_website`: Alamat website resmi sekolah (`Website: smkn.sch.id`).
-
-2. **Seksi Logo Sekolah**:
-   - `school_logo`: URL Gambar Thumbnail Google Drive logo resmi sekolah (`https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600`).
-
-3. **Seksi Identitas Sekolah & Penyimpanan Google Drive**:
-   - `nama_sekolah`: Nama resmi sekolah (`SMK NEGERI FYJ CHANNEL`).
-   - `alamat_sekolah`: Alamat lengkap sekolah (`Jl. Merpati No. 1`).
-   - `google_drive_folder_url`: URL folder Google Drive resmi untuk penyimpanan Arsip SAS (`https://drive.google.com/drive/folders/19fGt2rXhNLL_N-vCLUXC_CmSiwi7UzGR`).
-
-4. **Seksi Master Tahun Ajaran & Semester**:
-   - `tahun_ajaran_aktif`: Tahun ajaran aktif (`2026/2027`).
-   - `semester_aktif`: Semester aktif (`Ganjil` / `Genap`).
-   - `daftar_tahun_ajaran`: JSON string array daftar master tahun ajaran (contoh: `["2024/2025","2025/2026","2026/2027","2027/2028"]`).
-
-5. **Seksi Pejabat Penandatangan Dokumen Resmi**:
-   - `kepala_sekolah`: Nama Kepala Sekolah (`Drs. I Ketut Suardana, M.Pd.`).
-   - `nip_kepala_sekolah`: NIP Kepala Sekolah (`19680315 199412 1 002`).
-   - `tempat_cetak`: Kota tempat penerbitan dokumen (`Denpasar`).
-   - `format_tanggal_cetak`: Pola format tanggal cetak (`d MMMM yyyy`).
-
-> [!TIP]
-> **Mekanisme Auto-Seeding**: Jika sheet `Pengaturan` kosong atau baru dibuat, sistem secara otomatis mengisi seluruh baris default di atas begitu Web App pertama kali diakses atau melalui tombol *"Terapkan Nilai Default Resmi"* di UI.
-
-> [!NOTE]
-> **Metode Pembaruan Aset Logo & Kop**:
->
-> - **Cara 1 (Link URL)**: Pengguna dapat menempelkan URL gambar langsung atau tautan berbagi Google Drive. Sistem secara otomatis mengonversinya menjadi URL thumbnail publik resolusi tinggi (`sz=w1600`).
-> - **Cara 2 (Upload File ke Drive)**: File diunggah langsung ke Folder Google Drive Arsip melalui `DriveApp`, diset hak akses lihat publik via tautan, dan langsung menggantikan URL sebelumnya di sheet `Pengaturan`.
-
----
-
-### 2. Sheet `Kelas`
-
-Master daftar kelas resmi beserta program keahlian dan tingkat pendidikan.
+Menyimpan konfigurasi sekolah, aset kop surat & logo, link deploy `/exec`, daftar tahun ajaran, folder Google Drive, serta pejabat penandatangan dalam pasangan key-value tunggal.
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Auto-increment ID kelas |
+| `setting_key` | String (PK) | Kunci konfigurasi tunggal |
+| `setting_value` | String / JSON | Nilai konfigurasi, URL Google Drive/Web App, atau JSON array |
+
+**Daftar 19 Kunci Standar (`getDefaultSettingsRows()` di `Code.gs`):**
+
+1. **Kop Surat Resmi A4**:
+   - `kop_mode`: `'image'` atau `'text'`
+   - `kop_header`: URL thumbnail Google Drive banner kop surat A4
+   - `kop_baris_1`, `kop_baris_2`, `kop_baris_3`: Baris kop teks resmi sekolah
+   - `kop_telepon`, `kop_website`: Kontak & website sekolah
+2. **Logo Sekolah**:
+   - `school_logo`: URL thumbnail Google Drive logo sekolah
+3. **Identitas Sekolah, Link Deploy & Google Drive**:
+   - `nama_sekolah`, `alamat_sekolah`
+   - `google_drive_folder_url`: URL folder Google Drive penyimpanan upload aset & PDF Pakta Integritas
+   - `web_app_url`: URL Web App resmi berakhiran `/exec` *(juga disinkronkan ke `ScriptProperties` `WEB_APP_URL`; nilai `/dev` ditolak saat simpan)*
+4. **Master Tahun Ajaran & Semester**:
+   - `tahun_ajaran_aktif` (contoh: `2026/2027`)
+   - `semester_aktif` (`Ganjil` / `Genap`)
+   - `daftar_tahun_ajaran`: JSON string array daftar tahun ajaran (contoh: `["2026/2027","2027/2028"]`)
+5. **Pejabat Penandatangan & Format Cetak**:
+   - `kepala_sekolah`, `nip_kepala_sekolah`, `tempat_cetak`, `format_tanggal_cetak`
+
+---
+
+### 2. Sheet `Kelas` (`SHEET_NAMES.CLASSES`)
+
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | Integer (PK) | ID unik kelas |
 | `nama_kelas` | String | Nama kelas resmi (contoh: `XII TKJ`, `XII DKV`) |
 | `tingkat` | String | Tingkat kelas (`X`, `XI`, `XII`) |
-| `program_keahlian` | String | Nama Program / Konsentrasi Keahlian |
-| `is_active` | Integer | Status keaktifan kelas (`1` = Aktif, `0` = Nonaktif) |
+| `program_keahlian` | String | Program / kompetensi keahlian |
+| `aktif` | Integer | Status aktif (`1` = Aktif, `0` = Nonaktif) |
+| `created_at` | String | Timestamp pembuatan (`Asia/Makassar`) |
+| `updated_at` | String | Timestamp pembaruan |
 
 ---
 
-### 3. Sheet `Siswa`
-
-Master data peserta didik yang terdaftar per kelas.
+### 3. Sheet `Siswa` (`SHEET_NAMES.STUDENTS`)
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Auto-increment ID siswa |
-| `class_id` | Integer (FK) | Relasi ke kolom `id` pada sheet `Kelas` |
-| `nis` | String | Nomor Induk Siswa (NIS) |
+| `id` | Integer (PK) | ID unik siswa |
+| `class_id` | Integer (FK) | Referensi `id` di sheet `Kelas` |
+| `nama_kelas` | String | Nama kelas siswa |
+| `nis` | String | Nomor Induk Siswa |
+| `nisn` | String | Nomor Induk Siswa Nasional (opsional) |
 | `nama` | String | Nama lengkap peserta didik |
+| `program_keahlian` | String | Program keahlian |
+| `aktif` | Integer | Status aktif (`1` = Aktif) |
+| `created_at` | String | Timestamp pembuatan |
+| `updated_at` | String | Timestamp pembaruan |
 
 ---
 
-### 4. Sheet `Guru`
-
-Master data dewan guru dan pengawas ujian sekolah.
+### 4. Sheet `Guru` (`SHEET_NAMES.TEACHERS`)
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Auto-increment ID guru |
-| `nama` | String | Nama lengkap beserta gelar akademik |
-| `nip` | String | Nomor Induk Pegawai (NIP) / NUPTK |
-| `mapel` | String | Mata pelajaran utama yang diampu |
-| `jabatan` | String | Peran / Jabatan (contoh: `Guru / Pengawas Ujian`) |
-| `is_active` | Integer | Status aktif (`1` = Aktif) |
+| `id` | Integer (PK) | ID unik guru / pengawas |
+| `nama` | String | Nama lengkap & gelar |
+| `nip` | String | NIP / NUPTK |
+| `jabatan` | String | Jabatan (contoh: `Guru Madya / Pengawas`) |
+| `aktif` | Integer | Status aktif (`1` = Aktif) |
+| `created_at` | String | Timestamp pembuatan |
+| `updated_at` | String | Timestamp pembaruan |
 
 ---
 
-### 5. Sheet `MataPelajaran`
-
-Daftar mata pelajaran resmi yang diujikan di sekolah. Dikelola melalui **Textarea** di menu Pengaturan Sekolah (satu baris untuk setiap mapel).
+### 5. Sheet `Mapel` (`SHEET_NAMES.MAPEL`)
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Auto-increment ID mapel |
-| `nama_mapel` | String | Nama mata pelajaran resmi |
+| `id` | Integer (PK) | ID unik mata pelajaran |
+| `kode_mapel` | String | Kode mapel (contoh: `MP-001`) |
+| `nama_mapel` | String | Nama mata pelajaran |
+| `kelompok` | String | Kelompok mapel (`Kejuruan` / `Umum`) |
+| `aktif` | Integer | Status aktif (`1` = Aktif) |
+| `created_at` | String | Timestamp pembuatan |
+| `updated_at` | String | Timestamp pembaruan |
 
 ---
 
-### 6. Sheet `TahunAjaran`
-
-Daftar tahun ajaran akademik yang tersedia. Dikelola melalui **Textarea** di menu Pengaturan Sekolah (satu baris untuk setiap tahun, contoh: `2026/2027`).
+### 6. Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`)
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Auto-increment ID tahun ajaran |
-| `tahun_ajaran` | String | Periode tahun ajaran (contoh: `2026/2027`) |
-
----
-
-### 7. Sheet `TemplateUjian`
-
-Template redaksi format Berita Acara Ujian.
-
-| Kolom | Tipe Data | Keterangan |
-| :--- | :--- | :--- |
-| `id` | Integer (PK) | ID template ujian |
-| `nama_ujian` | String | Nama jenis ujian (contoh: `Sumatif Akhir Semester (SAS) Ganjil`) |
+| `id` | Integer (PK) | ID template berita acara |
+| `nama_ujian` | String | Nama ujian (contoh: `Sumatif Akhir Semester (SAS) Ganjil`) |
 | `tahun_ajaran` | String | Periode tahun ajaran |
-| `semester` | String | Semester (`Ganjil` / `Genap`) |
 | `judul_berita_acara` | String | Judul dokumen berita acara |
-| `redaksi_isi` | String (HTML) | Redaksi isi lengkap dengan chip variabel dinamis |
-| `redaksi_pembuka` | String | Redaksi kalimat pembuka berita acara |
-| `redaksi_poin_1` | String | Redaksi butir rekap peserta hadir/tidak hadir |
-| `redaksi_poin_2` | String | Redaksi butir catatan khusus pelaksanaan ujian |
-| `label_catatan` | String | Label catatan kejadian khusus |
-| `aktif` | Integer | Status template aktif (`1` = Aktif, `0` = Tidak) |
+| `redaksi_isi` | String (HTML) | Redaksi isi lengkap dengan placeholder variabel (`[hari]`, `[tanggal]`, `[kelas]`, dll.) |
+| `redaksi_pembuka` | String | Teks kalimat pembuka |
+| `redaksi_poin_1` | String | Teks butir pelaksanaan ujian |
+| `redaksi_poin_2` | String | Teks butir pengisian blangko |
+| `label_catatan` | String | Label catatan pelaksanaan ujian |
+| `aktif` | Integer | Template aktif (`1` = Aktif, `0` = Tidak) |
+| `created_at` | String | Timestamp pembuatan |
+| `updated_at` | String | Timestamp pembaruan |
 
 ---
 
-### 8. Sheet `ArsipDokumen`
+### 7. Sheet `Absensi` (`SHEET_NAMES.ABSENSI`)
 
-Penyimpanan riwayat dokumen yang telah dicetak atau diunduh sebagai PDF resmi.
+Menyimpan arsip Daftar Hadir Ujian beserta rekap status siswa dan tanda tangan pengawas.
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
-| `id` | Integer (PK) | Timestamp unik berkas arsip |
-| `type` | String | Jenis dokumen (`daftar_hadir` atau `berita_acara`) |
-| `title` | String | Judul dokumen |
-| `filename` | String | Nama berkas saat diunduh (contoh: `Daftar_Hadir_XII_DKV.pdf`) |
-| `nama_ujian` | String | Nama ujian saat dokumen dibuat |
-| `tahun_ajaran` | String | Tahun ajaran dokumen |
-| `semester` | String | Semester |
-| `tanggal_ujian` | String | Tanggal pelaksanaan ujian (`YYYY-MM-DD`) |
-| `mata_pelajaran` | String | Mata pelajaran yang diujikan |
-| `nama_kelas` | String | Nama kelas |
-| `class_id` | Integer | ID kelas |
-| `ruang` | String | Ruang ujian |
-| `peserta_seharusnya` | Integer | Jumlah peserta seharusnya |
-| `peserta_hadir` | Integer | Jumlah peserta hadir |
-| `peserta_tidak_hadir` | Integer | Jumlah peserta tidak hadir |
-| `siswa_tidak_hadir` | String | Daftar nama dan status siswa tidak hadir |
-| `nama_pengawas_1` | String | Nama pengawas I |
-| `nip_pengawas_1` | String | NIP pengawas I |
-| `nama_pengawas_2` | String | Nama pengawas II |
-| `nip_pengawas_2` | String | NIP pengawas II |
-| `html_content` | String (HTML) | Salinan HTML dokumen A4 untuk cetak ulang instan |
-| `created_at` | String (ISO) | Waktu pengarsipan |
+| `id` | Integer/String (PK) | ID unik arsip daftar hadir |
+| `nama_ujian`, `tahun_ajaran`, `semester` | String | Identitas periode ujian |
+| `class_id`, `nama_kelas`, `tingkat` | Integer / String | Identitas kelas peserta |
+| `mata_pelajaran`, `sesi`, `ruang` | String | Mata pelajaran, sesi, & ruang ujian |
+| `tanggal_ujian`, `jam_mulai`, `jam_selesai` | String | Jadwal pelaksanaan ujian |
+| `peserta_hadir`, `peserta_dispensasi`, `peserta_izin`, `peserta_sakit`, `peserta_tidak_hadir`, `total_peserta` | Integer | Rekap jumlah kehadiran peserta |
+| `nama_pengawas_1`, `nip_pengawas_1`, `nama_pengawas_2`, `nip_pengawas_2` | String | Identitas Pengawas Ruang I & II |
+| `signature_mode` | String | Mode tanda tangan (`digital` / `manual`) |
+| `ttd_pengawas_1`, `ttd_pengawas_2` | String (Base64) | Data gambar tanda tangan digital pengawas |
+| `data_siswa` | String (JSON) | Array JSON daftar siswa beserta status kehadiran per siswa |
+| `created_at`, `updated_at` | String | Timestamp pencatatan |
 
 ---
 
-### 9. Sheet `Users`
+### 8. Sheet `BeritaAcara` (`SHEET_NAMES.BERITA_ACARA`)
 
-Akun pengguna yang memiliki otorisasi masuk ke Panel Administrator.
+Menyimpan arsip Berita Acara Ujian 2 halaman beserta foto bukti pengawasan.
+
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | Integer/String (PK) | ID unik arsip berita acara |
+| `template_id` | Integer (FK) | Referensi ke `TemplateUjian.id` |
+| `nama_ujian`, `tahun_ajaran`, `semester` | String | Identitas periode ujian |
+| `class_id`, `nama_kelas`, `tingkat` | Integer / String | Identitas kelas peserta |
+| `mata_pelajaran`, `tanggal_ujian`, `jam_mulai`, `jam_selesai`, `ruang` | String | Jadwal & ruang pelaksanaan |
+| `peserta_seharusnya`, `peserta_hadir`, `peserta_tidak_hadir` | Integer | Rekap jumlah peserta |
+| `blangko_berita_acara`, `blangko_daftar_hadir` | Integer / String | Jumlah eksemplar blangko |
+| `catatan_pelaksanaan` | String | Catatan kejadian khusus selama ujian |
+| `nama_pengawas_1`, `nip_pengawas_1`, `nama_pengawas_2`, `nip_pengawas_2` | String | Identitas Pengawas Ruang I & II |
+| `signature_mode` | String | Mode tanda tangan (`digital` / `manual`) |
+| `ttd_pengawas_1`, `ttd_pengawas_2` | String (Base64) | Data gambar tanda tangan digital |
+| `foto_dokumentasi` | String (JSON) | Array JSON foto dokumentasi terkompresi |
+| `created_at`, `updated_at` | String | Timestamp pencatatan |
+
+---
+
+### 9. Sheet `PaktaIntegritas` (`SHEET_NAMES.PAKTA_INTEGRITAS`)
+
+Menyimpan arsip Pakta Integritas Pengawas Ruang & Panitia Pelaksana beserta tautan berkas PDF di Google Drive.
+
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | Integer (PK) | ID unik pakta integritas |
+| `jenis_pakta` | String | `'pengawas'` atau `'panitia'` |
+| `nama_lengkap` | String | Nama lengkap penanda tangan |
+| `nip` | String | NIP / NUPTK |
+| `jabatan` | String | Jabatan (contoh: `Guru Pengawas`, `Ketua`, `Anggota`) |
+| `tahun_ajaran`, `semester` | String | Periode SAS |
+| `tempat_cetak`, `tanggal_pernyataan` | String | Kota & tanggal surat pernyataan |
+| `drive_file_id` | String | ID file PDF Pakta Integritas di Google Drive |
+| `drive_file_url` | String | URL pratinjau/unduh file PDF di Google Drive |
+| `ttd_digital` | String (Base64) | Gambar tanda tangan digital |
+| `created_at`, `updated_at` | String | Timestamp pencatatan |
+
+---
+
+### 10. Sheet `TemplatePaktaIntegritas` (`SHEET_NAMES.TEMPLATE_PAKTA`)
+
+Menyimpan format redaksi dinamis Pakta Integritas untuk peran `pengawas` dan `panitia`.
+
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | Integer (PK) | ID template pakta (`1` = pengawas, `2` = panitia) |
+| `jenis_pakta` | String | `'pengawas'` atau `'panitia'` |
+| `nama_template` | String | Nama tampilan template |
+| `judul`, `subjudul` | String | Judul & subjudul resmi dokumen A4 |
+| `teks_pembuka` | String | Paragraf pembuka pernyataan |
+| `poin_ikrar` | String (HTML) | Daftar poin komitmen (`<ol><li>...</li></ol>`) |
+| `teks_penutup` | String | Paragraf penutup sanksi/kesanggupan |
+| `tempat_cetak`, `tanggal_surat`, `label_ttd` | String | Konfigurasi blok tanda tangan |
+| `created_at`, `updated_at` | String | Timestamp pencatatan |
+
+---
+
+### 11. Sheet `Users` (`SHEET_NAMES.USERS`)
 
 | Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
 | `id` | Integer (PK) | ID pengguna |
-| `username` | String (Unique) | Nama pengguna untuk login |
-| `password` | String | Kata sandi pengguna |
-| `nama` | String | Nama lengkap pengguna |
-| `role` | String | Hak akses: `admin` (Super Admin) atau `operator` |
-| `created_at` | String (ISO) | Tanggal pembuatan akun |
+| `username` | String (Unique) | Username login (`admin`, `operator`, dll.) |
+| `password` | String | Kata sandi |
+| `password_plain` | String | Salinan kata sandi untuk manajemen admin |
+| `nama_lengkap` | String | Nama lengkap pengguna |
+| `role` | String | Hak akses: `'admin'` atau `'operator'` |
+| `foto` | String | Foto profil (opsional) |
+| `created_at`, `updated_at` | String | Timestamp pencatatan |
 
 ---
 
-## 🔄 3. Integritas Data & Mekanisme Sinkronisasi
+### 12. Sheet `ActivityLogs` (`SHEET_NAMES.LOGS`)
 
-1. **Sinkronisasi Atomik & Proteksi Data (`apiSaveDatabase`)**:
-   Operasi simpan dari formulir diproteksi agar array kosong tidak secara tidak sengaja mengosongkan tabel `Siswa` atau `Guru`. Penghapusan massal hanya dieksekusi jika flag khusus seperti `delete_all_students: true` dikirimkan secara eksplisit.
-2. **Auto-Register Kelas Baru**:
-   Saat menginput siswa baru atau impor Excel, kelas baru yang belum ada akan otomatis dibuatkan baris di sheet `Kelas`.
-3. **Smart Delete Linked Archive**:
-   Saat menghapus arsip ujian dari `AdminArsip`, server secara cerdas mengidentifikasi berkas kembaran (Daftar Hadir dan Berita Acara pada tanggal, mapel, dan kelas yang sama) dan menghapus keduanya sekaligus, serta mengembalikan `deleted_ids` ke antarmuka pengguna untuk pembaruan tampilan instan.
-4. **Role-Based Access Control (RBAC)**:
-   Akses ke menu `Users` dan `Database` dibatasi hanya untuk role `admin`.
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | Integer (PK) | ID log aktivitas |
+| `waktu` | String | Waktu kejadian (`yyyy-MM-dd HH:mm:ss` WITA) |
+| `aktivitas` | String | Kode aksi (contoh: `SYSTEM_INIT`, `UPDATE_SETTINGS`, `SAVE_PAKTA`, `CLEAR_LOGS`) |
+| `keterangan` | String | Ringkasan detail aktivitas |
+| `ip_address` | String | Konteks / identitas pencatat |
+
+---
+
+## 🔄 3. Mekanisme Integritas & Pemeliharaan Data
+
+1. **Auto-Register Kelas Baru**: Saat impor Excel atau tambah siswa dengan kelas baru, sistem otomatis menambahkan baris di sheet `Kelas` jika belum ada.
+2. **Proteksi & Sinkronisasi Drive**:
+   - Penghapusan satu arsip Pakta Integritas di `AdminArsipPaktaIntegritas` otomatis memindahkan berkas PDF terkait di Google Drive ke folder sampah (`setTrashed(true)`).
+   - Penggantian logo/kop di `AdminPengaturan` otomatis menghapus file upload lama di Drive dengan melindungi aset bawaan default (`PROTECTED_DEFAULT_ASSET_IDS`).
+3. **Invalidasi Cache Terpusat**: Setiap operasi simpan/hapus memanggil `invalidateCaches()` (atau `invalidateLogsCache()` untuk pembersihan log) sehingga data pada **Dashboard**, **Rekonsiliasi**, maupun **Arsip** selalu sinkron.
+4. **Role-Based Access Control (RBAC)**: Menu *Template Ujian*, *Pengaturan Kop & Drive*, dan *Manajemen User* dikhususkan untuk role `admin`, sedangkan `operator` tetap dapat mengelola data ujian, rekap, dan arsip operasional.

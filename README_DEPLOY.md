@@ -1,264 +1,157 @@
 # PANDUAN DEPLOYMENT & DOKUMENTASI LENGKAP SISTEM SAS APPS SCRIPT
 
-Aplikasi Web **Generator Administrasi Ujian (Daftar Hadir & Berita Acara Format Resmi A4)**  
-Berbasis **Google Apps Script & Google Spreadsheet Database**  
+Aplikasi Web **Sistem Administrasi Ujian (SAS)** — Generator Daftar Hadir, Berita Acara, & Pakta Integritas Format Resmi A4 (`PDF` & `Excel .xlsx`)  
+Berbasis **Google Apps Script & Google Spreadsheet Database** (`v1.6.9 / Build 70`)  
 Sekolah: **SMK NEGERI FYJ CHANNEL**
 
 ---
 
 ## ⚡ 1. Arsitektur Performa & Pengambilan Data Cepat (*High-Speed Database Architecture*)
 
-Untuk mengatasi keterbatasan latensi bawaan Google Apps Script (*container spin-up latency*), sistem telah dilengkapi dengan arsitektur optimasi data bertingkat:
-
 1. **Server-Side Script Cache (`CacheService.getScriptCache()`)**:
-   - Membaca data master (Kelas, Guru, Mata Pelajaran, Tahun Ajaran, Pengaturan, Template) dalam waktu **< 10 milidetik** langsung dari cache memori Google Cloud tanpa harus membuka Spreadsheet API berulang-ulang.
-   - Cache otomatis diinvalidasi (*auto-invalidated*) secara atomik setiap kali terjadi mutasi data (tambah, edit, hapus, simpan, atau reset).
+   - Membaca data master dan bundel awal dari cache memori Google Cloud (`< 10 ms`) serta mendukung *chunked cache* untuk gambar Kop Surat & Logo Base64 besar (`putLargeScriptCacheJson`).
+   - Cache otomatis diinvalidasi setiap kali terjadi mutasi data (tambah, edit, hapus, simpan, atau reset).
 2. **In-Memory Request Memoization (`_requestTableCache` & `_cachedSpreadsheet`)**:
-   - Mencegah pembacaan lembar kerja berulang dalam satu siklus eksekusi Google Apps Script.
-3. **Penyatuan Panggilan Server Tunggal (*Single-Trip RPC Consolidation*)**:
-   - `apiGetInitialData()` mengembalikan seluruh 9 entitas (`settings`, `classes`, `templates`, `subjects`, `academic_years`, `teachers`, `students`, `archives`, `users`) dalam **1 kali request**.
-   - Menghilangkan *waterfall latency* (dari 4-8 detik menjadi ~1 detik).
-4. **Client-Side Student Caching**:
-   - Pada halaman **Daftar Hadir (`Absensi.html`)**, pergantian kelas berlangsung **seketika (0 ms)** karena daftar siswa telah tersimpan di memori peramban tanpa memicu panggilan jaringan baru.
-5. **Dashboard Fast-Load**:
-   - Metrik statistik dan tabel ringkasan kelas dimuat bersamaan dalam 1 kali request ke `apiGetDatabaseStats`.
+   - Mencegah pembacaan sheet berulang dalam satu siklus eksekusi Google Apps Script.
+3. **Single-Trip RPC Consolidation (`apiGetInitialData`)**:
+   - Mengembalikan data master, template ujian, template pakta integritas, pengaturan (beserta `kop_base64` dan `logo_base64`), dan dokumen dalam 1 kali panggilan server.
+4. **Polling Cepat *Auto-Refresh 15d***:
+   - Halaman **Arsip Pakta Integritas** (`apiGetPaktaIntegritasArchives`) dan **Audit & Rekonsiliasi** (`apiGetRekonsiliasiData`) langsung menarik baris terbaru dari database setiap **15 detik** tanpa memuat ulang seluruh sheet master.
+5. **Resolusi URL `/exec` Aman Multi-Akun**:
+   - Fungsi `getAppUrl()` di `Code.gs` dan `AppJS.html` selalu memprioritaskan URL **`.../exec`** dan menolak URL **`.../dev`** agar pengguna dan akun Google lain tidak pernah diarahkan ke link `/dev`.
 
 ---
 
-## 🧭 2. Peta Tombol, Fungsi & Lokasi Penyimpanan Data di Database
+## 🧭 2. Peta Halaman, Tombol, & Lokasi Penyimpanan Database
 
-Berikut adalah rekapitulasi seluruh tombol aksi di aplikasi, fungsinya, dan lembar kerja (*sheet*) tempat data disimpan secara permanen di Google Spreadsheet:
-
-| Halaman | Tombol / Aksi | Fungsi & Perilaku | Lokasi Penyimpanan di Spreadsheet |
+| Halaman / Route | Tombol / Fitur Utama | Fungsi & Perilaku | Sheet / Layanan Penyimpanan |
 | :--- | :--- | :--- | :--- |
-| **Daftar Hadir** (`Absensi`) | **Unduh PDF & Arsipkan** | Mengunduh lembar A4 dan menyimpan log dokumen ujian | Sheet `ArsipDokumen` (`SHEET_NAMES.ARCHIVES`) |
-| **Daftar Hadir** (`Absensi`) | **Set Semua Hadir** | Mengubah status semua siswa menjadi Hadir seketika | Memori Formulir & Pratinjau Langsung |
-| **Daftar Hadir** (`Absensi`) | **Ekspor Rekap Absensi** | Mengunduh berkas Excel (.xlsx) rekap presensi siswa | Berkas Lokal Pengguna (.xlsx) |
-| **Daftar Hadir** (`Absensi`) | **Tanda Tangan Pengawas** | Tanda tangan digital atau mode manual di lembar A4 | Disimpan dalam arsip HTML di `ArsipDokumen` |
-| **Berita Acara** (`BeritaAcara`) | **Sinkron dari Daftar Hadir** | Menarik otomatis rekap peserta dari arsip daftar hadir | Membaca dari Sheet `ArsipDokumen` |
-| **Berita Acara** (`BeritaAcara`) | **Unduh PDF & Arsipkan** | Mengunduh Berita Acara A4 dan menyimpan arsip | Sheet `ArsipDokumen` (`SHEET_NAMES.ARCHIVES`) |
-| **Berita Acara** (`BeritaAcara`) | **Unggah Foto Pelaksanaan** | Memasukkan foto bukti dokumentasi ujian ke lembar A4 | Disimpan dalam HTML base64 di `ArsipDokumen` |
-| **Berita Acara** (`BeritaAcara`) | **Salin Teks Berita Acara** | Menyalin redaksi Berita Acara ke clipboard | Clipboard Peramban |
-| **Dashboard** (`AdminDashboard`) | **Lihat Siswa** | Berpindah ke menu Siswa & memfilter kelas terpilih | Filter dinamis data Sheet `Siswa` |
-| **Master Siswa** (`AdminSiswa`) | **Tambah Siswa** | Menambahkan peserta didik baru (auto-create kelas) | Sheet `Siswa` (`SHEET_NAMES.STUDENTS`) & `Kelas` |
-| **Master Siswa** (`AdminSiswa`) | **Edit Siswa** | Memperbarui NIS, nama, atau kelas peserta didik | Sheet `Siswa` (`SHEET_NAMES.STUDENTS`) |
-| **Master Siswa** (`AdminSiswa`) | **Hapus Siswa** | Menghapus 1 peserta didik secara permanen | Sheet `Siswa` (`SHEET_NAMES.STUDENTS`) |
-| **Master Siswa** (`AdminSiswa`) | **Hapus Kelas & Siswa** | Menghapus seluruh siswa dalam kelas tertentu | Sheet `Siswa` & Sheet `Kelas` |
-| **Master Siswa** (`AdminSiswa`) | **Ekspor / Impor Excel** | Backup & upload massal siswa dari/ke berkas Excel | Sheet `Siswa` & Sheet `Kelas` |
-| **Master Guru** (`AdminGuru`) | **Tambah / Edit Guru** | Menambah atau mengubah data guru, NIP, & mapel | Sheet `Guru` (`SHEET_NAMES.TEACHERS`) |
-| **Master Guru** (`AdminGuru`) | **Hapus Guru / Hapus Semua** | Menghapus data guru satuan atau massal | Sheet `Guru` (`SHEET_NAMES.TEACHERS`) |
-| **Master Guru** (`AdminGuru`) | **Ekspor / Impor / Template** | Backup, template resmi, dan impor guru via Excel | Sheet `Guru` (`SHEET_NAMES.TEACHERS`) |
-| **Template Ujian** (`AdminTemplate`) | **Simpan Perubahan (Update)** | Memperbarui redaksi Berita Acara template aktif | Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`) |
-| **Template Ujian** (`AdminTemplate`) | **Simpan Template Baru** | Menyimpan template ujian baru ke basis data | Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`) |
-| **Template Ujian** (`AdminTemplate`) | **Aktifkan Template** | Menjadikan template default di Daftar Hadir & BA | Sheet `TemplateUjian` & Sheet `Pengaturan` |
-| **Template Ujian** (`AdminTemplate`) | **Hapus Template** | Menghapus template ujian dari daftar | Sheet `TemplateUjian` (`SHEET_NAMES.TEMPLATES`) |
-| **Pakta Integritas** (`PaktaIntegritas`) | **Simpan & Download Pakta (PDF)** | Menghasilkan PDF A4 resmi, unggah otomatis ke Google Drive, & catat link di DB | Sheet `PaktaIntegritas` (`SHEET_NAMES.PAKTA_INTEGRITAS`) & Google Drive |
-| **Arsip Pakta** (`AdminArsipPaktaIntegritas`) | **Buka File di Drive** | Membuka dan mengunduh berkas PDF pakta integritas langsung dari Google Drive | Google Drive via `drive_file_url` |
-| **Arsip Pakta** (`AdminArsipPaktaIntegritas`) | **Ekspor Rekap Excel / Hapus** | Backup daftar pakta ke Excel (.xlsx) atau hapus berkas (termasuk di Drive) | Sheet `PaktaIntegritas` & Google Drive |
-| **Pengaturan** (`AdminPengaturan`) | **Perbarui Seluruh Pengaturan Sistem** | Menyimpan identitas sekolah, kop surat, logo, folder Drive, tahun ajaran, & `web_app_url` | Sheet `Pengaturan` (`SHEET_NAMES.SETTINGS`) |
-| **Pengaturan** (`AdminPengaturan`) | **Deteksi URL Deploy** | Mengambil otomatis link `/exec` aktif ke kolom `web_app_url` (simpan agar masuk database) | Kolom input -> Sheet `Pengaturan` |
-| **Pengaturan** (`AdminPengaturan`) | **Hubungkan & Ganti Database** | Validasi akses & pindah koneksi ke Google Spreadsheet lain tanpa edit `Code.gs` | `CUSTOM_SPREADSHEET_ID` (`ScriptProperties`) |
-| **Pengaturan** (`AdminPengaturan`) | **Default (Database)** | Mengembalikan target database ke `TARGET_SPREADSHEET_ID` bawaan di `Code.gs` | Menghapus `CUSTOM_SPREADSHEET_ID` |
-| **Pengaturan** (`AdminPengaturan`) | **Inisialisasi Ulang Database & Seed Data** | Membuat seluruh 10 sheet dan mengisi ulang data master bawaan ke database aktif | Seluruh 10 Sheet di Google Spreadsheet |
-| **Pengaturan** (`AdminPengaturan`) | **Reset Logo / Kop ke Bawaan** | Mengembalikan logo atau kop surat ke standar default resmi | Sheet `Pengaturan` |
-| **Arsip Admin** (`AdminArsip`) | **Hapus Arsip Dokumen** | Menghapus arsip (otomatis menghapus berkas kembar) | Sheet `ArsipDokumen` (`SHEET_NAMES.ARCHIVES`) |
-| **User Admin** (`AdminUsers`) | **Tambah / Edit / Hapus User** | Mengelola kredensial akun admin & operator | Sheet `Users` (`SHEET_NAMES.USERS`) |
-| **Database** (`AdminDatabase`) | **Unduh SQL / JSON Dump** | Backup cadangan database mandiri | Berkas Lokal Pengguna (.sql / .json) |
-| **Database** (`AdminDatabase`) | **Reset ke Standar Awal** | Mengosongkan dan mengisi ulang seluruh tabel | 9 Sheet di Google Spreadsheet |
+| **Beranda** (`?page=index`) | Kartu Menu & Drawer Mobile | Akses cepat ke Daftar Hadir, Berita Acara, Pakta Integritas, Arsip, & Admin | - |
+| **Daftar Hadir** (`?page=absensi`) | **Unduh PDF & Arsipkan**, **Set Semua Hadir**, **Ekspor Rekap**, **Tanda Tangan** | Membuat PDF A4 presensi peserta & mencatat log presensi sesi | Sheet `Absensi` |
+| **Berita Acara** (`?page=berita-acara`) | **Sinkron dari Daftar Hadir**, **Unggah Foto Bukti**, **Unduh PDF & Arsipkan** | Membuat Berita Acara 2 halaman A4, validasi kuota, & menyimpan catatan ujian | Sheet `BeritaAcara` |
+| **Pakta Integritas** (`?page=pakta-integritas`) | **Simpan & Download Pakta Integritas (PDF)**, **Buka Arsip Pakta Integritas** | Membuat PDF A4 dengan kop surat & TTD digital, upload PDF ke Drive, simpan link di DB, & popup arsip publik | Sheet `PaktaIntegritas` & Google Drive |
+| **Arsip Publik** (`?page=arsip`) | Filter & Pratinjau Sesi | Verifikasi kelengkapan Daftar Hadir & Berita Acara untuk pengawas | Sheet `Absensi` & `BeritaAcara` |
+| **Dashboard** (`?page=dashboard`) | Statistik, Ringkasan Kelas, **Log Aktivitas**, **Bersihkan Log** | Ringkasan sistem 2 kolom sejajar, pintasan Google Sheets, & manajemen log aktivitas | Seluruh Sheet & `ActivityLogs` |
+| **Master Kelas** (`?page=kelas`) | Tambah / Edit / Hapus Kelas | Mengelola daftar kelas, tingkat, dan program keahlian | Sheet `Kelas` |
+| **Master Siswa** (`?page=siswa`) | Tambah / Edit / Hapus Siswa, **Hapus Kelas & Siswa**, Ekspor Excel | Mengelola data siswa & auto-register kelas baru | Sheet `Siswa` & `Kelas` |
+| **Master Guru** (`?page=guru`) | Tambah / Edit / Hapus Guru, Ekspor/Impor | Mengelola data guru & pengawas ujian beserta NIP & jabatan | Sheet `Guru` |
+| **Master Mapel** (`?page=mapel`) | Tambah / Edit / Hapus Mata Pelajaran | Mengelola kode, nama, dan kelompok mata pelajaran | Sheet `Mapel` |
+| **Impor Excel** (`?page=import`) | Unggah `.xlsx` / `.xls` | Impor massal data siswa/kelas dari file Excel | Sheet `Siswa` & `Kelas` |
+| **Rekap Kehadiran** (`?page=rekap-kehadiran`) | Matriks Kehadiran & Ekspor | Matriks status H/D/I/S/A per siswa per mata pelajaran | Sheet `Absensi` & `Siswa` |
+| **Arsip Daftar Hadir / BA Admin** (`?page=admin-absensi`, `?page=admin-berita-acara`) | Pratinjau, Hapus Arsip, Hapus Massal | Mengelola riwayat dokumen Daftar Hadir & Berita Acara | Sheet `Absensi` & `BeritaAcara` |
+| **Audit & Rekonsiliasi** (`?page=rekonsiliasi`) | **Auto-Refresh 15d**, Filter Status, Hapus Seluruh Dokumen | Pencocokan silang DH vs BA tiap sesi (auto-refresh 15 detik dari DB) | Sheet `Absensi` & `BeritaAcara` |
+| **Arsip Pakta Admin** (`?page=arsip-pakta-integritas`) | **Auto-Refresh 15d**, **Ekspor Rekap Excel**, **Buka PDF Drive**, **Reset Hapus Semua Arsip** | Mengelola arsip pernyataan Pengawas & Panitia beserta file PDF Google Drive | Sheet `PaktaIntegritas` & Google Drive |
+| **Template Pakta Integritas** (`?page=template-pakta-integritas`) | Editor WYSIWYG Pengawas & Panitia | Mengubah judul, subjudul, pembuka, poin ikrar, penutup, dan placeholder Pakta Integritas | Sheet `TemplatePaktaIntegritas` |
+| **Template Ujian** (`?page=template`) | Editor WYSIWYG Berita Acara | Mengubah redaksi Berita Acara & mengaktifkan template ujian | Sheet `TemplateUjian` |
+| **Pengaturan** (`?page=pengaturan`) | Kop Surat, Logo, Folder Drive, **Link Deploy `/exec` (`web_app_url`)**, **Ganti Database**, **Inisialisasi Ulang Database** | Konfigurasi sekolah, upload aset ke Drive, migrasi Spreadsheet target, dan seeding 12 sheet | Sheet `Pengaturan` & `ScriptProperties` |
+| **User & Profil** (`?page=users`, `?page=profil`) | Kelola Akun & Ganti Profil/Password | Manajemen pengguna (`admin` & `operator`) serta informasi versi aplikasi | Sheet `Users` |
 
 ---
 
-## 🚀 3. Panduan Penerapan di Database & Akun Baru (Deployment Guide)
+## 🚀 3. Panduan Menerapkan Web ke Database & Apps Script Baru
 
-Berikut adalah panduan langkah-demi-langkah jika Anda ingin menerapkan sistem ini ke Google Spreadsheet / Akun Google / Sekolah baru:
+Proyek ini terdiri dari **31 berkas Apps Script** (`Code.gs`, `appsscript.json`, dan **29 berkas `.html`** — daftar lengkapnya diatur otomatis oleh `.claspignore`).
 
-### Langkah 1: Siapkan Spreadsheet Database Baru
+### Langkah 1: Siapkan Google Spreadsheet Database Baru
 
-1. Kunjungi [Google Sheets](https://sheets.new) untuk membuat spreadsheet kosong baru.
-2. Beri nama file spreadsheet, misalnya: `DB_ADMINISTRASI_UJIAN_SMK_BARU`.
-3. Salin **ID Spreadsheet** dari kolom URL browser Anda:
-
+1. Buka [Google Sheets](https://sheets.new) menggunakan akun Google tujuan untuk membuat file Spreadsheet kosong baru.
+2. Beri nama file, misalnya: `DB_ADMINISTRASI_UJIAN_SAS`.
+3. Salin **Spreadsheet ID** dari address bar browser:
    ```text
-   https://docs.google.com/spreadsheets/d/[SALIN_KODE_ID_DISINI]/edit
+   https://docs.google.com/spreadsheets/d/[SALIN_SPREADSHEET_ID_DISINI]/edit
+   ```
+4. *(Pilih salah satu cara koneksi)*:
+   - **Cara 1 (Langsung di kode)**: Buka file `Code.gs` baris 9, lalu ganti nilai `TARGET_SPREADSHEET_ID`:
+     ```javascript
+     var TARGET_SPREADSHEET_ID = 'TEMPELKAN_ID_SPREADSHEET_BARU_DISINI';
+     ```
+     *(Atau kosongkan `''` jika project Apps Script dibuat langsung lewat menu **Ekstensi > Apps Script** dari dalam Spreadsheet tersebut).*
+   - **Cara 2 (Tanpa edit kode)**: Biarkan `Code.gs` apa adanya, deploy dulu web app, lalu ganti target Spreadsheet kapan saja lewat menu **Pengaturan > Bagian 5 (Ganti Target Database Google Spreadsheet)**.
+
+### Langkah 2: Siapkan Folder Google Drive & Akses API
+
+1. **(Opsional) Folder Arsip Drive**: Buat folder di Google Drive untuk menyimpan file upload Logo, Kop Surat, dan PDF Pakta Integritas, lalu salin ID/URL foldernya (dapat diisi nanti di menu **Pengaturan**).
+2. **Aktifkan Google Apps Script API** (wajib jika menggunakan `Push to Apps Script.cmd` atau `clasp`):
+   - Buka [https://script.google.com/home/usersettings](https://script.google.com/home/usersettings) dengan akun Google pemilik project Apps Script baru.
+   - Ubah sakelar **Google Apps Script API** menjadi **Aktif (ON)**.
+3. **Buat Project Apps Script Baru**:
+   - Buka [https://script.google.com/home](https://script.google.com/home) -> klik **Proyek baru** (atau melalui menu **Ekstensi > Apps Script** di Spreadsheet baru).
+   - Salin **URL editor Apps Script** di address bar browser (contoh: `https://script.google.com/home/projects/1AbCdEfG.../edit`) atau **Script ID** dari **Setelan Proyek**.
+
+### Langkah 3: Masukkan Seluruh 31 Berkas Kode ke Apps Script Baru
+
+Pilih salah satu dari 3 metode berikut:
+
+#### ⚡ Opsi A (Paling Mudah & Otomatis — Rekomendasi): Menggunakan `Push to Apps Script.cmd`
+1. Pastikan **Node.js (LTS)** sudah terpasang di komputer Windows ([https://nodejs.org](https://nodejs.org)).
+2. Klik dua kali file **[`Push to Apps Script.cmd`](Push%20to%20Apps%20Script.cmd)** di folder utama proyek ini (skrip otomatis meminta izin **Administrator** dan membuka PowerShell di folder proyek).
+3. Ketika diminta **"Tempel (Paste) Link URL Apps Script atau Script ID"**:
+   - Tempelkan link URL project Apps Script baru Anda (misal `https://script.google.com/home/projects/1AbCd.../edit`), **bukan** link `/macros/s/.../exec`.
+4. Jika belum login atau ingin pindah ke akun Google pemilik project baru, ketik `Y` saat ditanya login akun Google Clasp, lalu selesaikan otorisasi di browser.
+5. Skrip akan memperbarui `.clasp.json` dan menjalankan `npx @google/clasp push --force` untuk mengirim serta menggantikan seluruh **31 berkas** ke project Apps Script baru secara otomatis.
+
+#### 🛠️ Opsi B (Manual via Terminal PowerShell / CMD)
+1. Buka file `.clasp.json` di folder proyek dan ganti `"scriptId"` dengan Script ID project Apps Script baru Anda.
+2. Buka PowerShell di folder proyek, lalu jalankan:
+   ```powershell
+   npx @google/clasp login
+   npx @google/clasp push --force
    ```
 
-4. Buka file `Code.gs` di baris 9, lalu ganti nilai `TARGET_SPREADSHEET_ID`:
+#### 🌐 Opsi C (Ekstensi Browser / Salin Manual)
+- **Ekstensi Chrome**: Gunakan *Google Apps Script GitHub Assistant*, hubungkan repositori `01dell18-gif/Web-SAS-DHnBA-Apps-Script` branch `main`, lalu klik **Pull**.
+- **Salin Manual**: Aktifkan manifes `appsscript.json` di Setelan Proyek, salin isi `appsscript.json` dan `Code.gs`, lalu buat seluruh 29 file HTML satu per satu tanpa ekstensi `.html` (misal `Index`, `Absensi`, `BeritaAcara`, `PaktaIntegritas`, `StyleCSS`, `PreviewA4CSS`, `AppJS`, dst.).
 
-   ```javascript
-   var TARGET_SPREADSHEET_ID = 'TEMPELKAN_ID_SPREADSHEET_BARU_DI_SINI';
-   ```
+### Langkah 4: Inisialisasi Database (Seeder 12 Sheet)
 
-   *(Catatan:
-   - Jika script dibuat langsung di dalam menu Ekstensi > Apps Script spreadsheet tersebut (`container-bound`), Anda dapat mengosongkan `var TARGET_SPREADSHEET_ID = '';` karena sistem otomatis mendeteksi sheet aktif.
-   - **Cara lebih praktis tanpa edit kode**: Anda juga tetap bisa men-deploy aplikasi apa adanya, lalu mengganti database Spreadsheet kapan saja langsung dari browser melalui **Menu Pengaturan > Bagian 5** — lihat bagian **Panduan Pengaturan Fleksibel: Link Deploy & Ganti Database Tanpa Edit Kode** di bawah).*
+1. Buka editor Apps Script baru di browser lalu refresh halaman (pastikan 31 berkas sudah muncul di panel kiri).
+2. Di bilah fungsi bagian atas `Code.gs`, pilih **`setupSpreadsheetDatabase`**, lalu klik **Jalankan (Run)**.
+3. Saat diminta otorisasi Google: klik **Review Permissions** -> pilih akun Google Anda -> **Advanced** -> **Go to ... (unsafe)** -> **Allow**.
+4. Sistem otomatis membuat dan mengisi seluruh **12 sheet** di Spreadsheet (`Pengaturan`, `Kelas`, `Siswa`, `Guru`, `Mapel`, `TemplateUjian`, `Absensi`, `BeritaAcara`, `Users`, `ActivityLogs`, `PaktaIntegritas`, `TemplatePaktaIntegritas`).
 
----
+### Langkah 5: Deploy sebagai Web App (`/exec`) & Simpan Link Deploy
 
-### Langkah 2: Cara Memasukkan Seluruh Berkas Kode ke Apps Script Baru
-
-Proyek ini terdiri dari **28 berkas** (`Code.gs`, `appsscript.json`, dan 26 berkas template `.html`). Untuk memasukkan seluruh berkas ke proyek Apps Script baru secara efisien, Anda dapat memilih salah satu dari **3 Cara** berikut:
-
-#### ⚡ Opsi A (Paling Cepat & Direkomendasikan): Menggunakan Google Clasp CLI
-
-Hanya butuh 1 baris perintah untuk mengunggah ke-28 file secara instan dan otomatis tanpa perlu membuat file satu per satu.
-
-1. **Aktifkan Google Apps Script API**:
-   - Buka browser dan login ke Google: [https://script.google.com/home/usersettings](https://script.google.com/home/usersettings)
-   - Pastikan opsi **Google Apps Script API** disetel ke posisi **ON (Aktif)**.
-2. **Ambil Script ID Apps Script Baru Anda**:
-   - Buka proyek Google Apps Script baru di browser.
-   - Klik menu **Setelan Proyek (Project Settings)** (ikon roda gigi di bilah navigasi kiri).
-   - Di bagian *ID Script (Script ID)*, klik tombol **Salin (Copy)**.
-3. **Hubungkan ID ke File `.clasp.json`**:
-   - Buka file `.clasp.json` yang ada di folder proyek ini di komputer Anda, lalu ganti `scriptId`:
-
-     ```json
-     {
-       "scriptId": "TEMPELKAN_SCRIPT_ID_BARU_ANDA_DI_SINI",
-       "rootDir": "."
-     }
-     ```
-
-4. **Login & Unggah Seluruh File**:
-   - Buka terminal / PowerShell di folder proyek ini:
-
-     ```bash
-     # 1. Login akun Google (hanya perlu jika belum pernah login clasp)
-     npx @google/clasp login
-
-     # 2. Upload seluruh 28 berkas secara otomatis
-     npx @google/clasp push --force
-     ```
-
-   - *Selesai! Buka / refresh halaman Apps Script di browser, seluruh 28 file langsung muncul lengkap dan rapi.*
-
----
-
-#### 🌐 Opsi B (Semi-Otomatis): Menggunakan Ekstensi Chrome "Google Apps Script GitHub Assistant"
-
-Cocok jika Anda ingin mengimpor langsung dari repositori GitHub tanpa menggunakan terminal/Node.js.
-
-1. Pasang ekstensi **Google Apps Script GitHub Assistant** dari Chrome Web Store.
-2. Buka editor Google Apps Script baru Anda di Chrome.
-3. Pada bilah atas editor, akan muncul menu integrasi GitHub:
-   - Hubungkan akun GitHub Anda.
-   - Masukkan nama repositori proyek ini: `01dell18-gif/Web-SAS-DHnBA-Apps-Script` (branch `main`).
-4. Klik tombol **Pull**. Seluruh 28 berkas akan langsung terimpor otomatis ke Apps Script Anda.
-
----
-
-#### 📋 Opsi C (Manual): Salin Tempel Lewat Editor Google Apps Script
-
-Jika tidak menggunakan alat bantu terminal atau ekstensi:
-
-1. Buka editor Apps Script baru di browser Anda.
-2. Tampilkan file manifes:
-   - Buka **Setelan Proyek (Project Settings)** > centang pilihan **"Perlihatkan file manifes 'appsscript.json' di editor"**.
-   - Kembali ke tab Editor, buka file `appsscript.json`, lalu timpa isinya dengan isi file `appsscript.json` proyek ini.
-3. Buka file `Code.gs` bawaan, lalu salin dan tempel seluruh isi `Code.gs`.
-4. Untuk berkas `.html`, klik tombol **+ (Tambah file)** di bilah kiri > pilih **HTML**:
-   - Ketikkan nama file persis sama **tanpa ekstensi `.html`** (misalnya cukup ketik: `Index`, `Absensi`, `BeritaAcara`, `StyleCSS`, `Header`, `Sidebar`, dll).
-   - Tempelkan kode HTML yang bersesuaian ke dalam file tersebut.
-   - Ulangi untuk seluruh 26 file HTML pendukung.
-
----
-
----
-
-### Langkah 3: Inisialisasi Database Otomatis (Seeder)
-
-1. Pada editor Apps Script, di dropdown fungsi bagian atas, pilih fungsi **`setupSpreadsheetDatabase`** (atau `jalankanIsiDataAwal`).
-2. Klik tombol **Jalankan (Run)**.
-3. Saat muncul kotak dialog izin otorisasi Google, pilih **Review Permissions** > pilih Akun Google Anda > klik **Advanced** (*Lanjutan*) > klik **Go to [Nama Proyek] (unsafe)** > klik **Allow (Izinkan)**.
-4. Tunggu beberapa detik hingga proses selesai. Sistem akan otomatis:
-   - Membuat 10 lembar sheet (`Pengaturan`, `Kelas`, `Siswa`, `Guru`, `Mapel`, `TemplateUjian`, `Absensi`, `BeritaAcara`, `Users`, `ActivityLogs`) lengkap beserta header tebal (*bold*).
-   - Mengisi data awal bawaan (data kelas, siswa, guru, mapel, template ujian, pengaturan sekolah, dan akun pengguna default).
-   - *(Catatan: Di aplikasi web, jika Anda menekan tombol **Hapus Semua** / **Reset Hapus Semua** di menu master, data akan benar-benar kosong. Data bawaan hanya diisi ulang apabila Anda menekan tombol **Inisialisasi Ulang Database & Seed Data** di menu **Pengaturan**).*
-
----
-
-### Langkah 4: Terapkan Sebagai Aplikasi Web (Deploy Web App)
-
-1. Di pojok kanan atas Apps Script, klik tombol biru **Terapkan (Deploy)** > pilih **Penerapan baru (New deployment)**.
-2. Klik ikon roda gigi (*gear*) di sebelah "Pilih jenis" > pilih **Aplikasi Web (Web App)**.
-3. Atur konfigurasi penting berikut:
-   - **Deskripsi**: misal `Versi 1.0 Produksi`
-   - **Jalankan sebagai (*Execute as*)**: **Saya (*Me*)** *(PENTING: agar sistem membaca/menulis database menggunakan izin pemilik tanpa meminta login akun google pengguna umum)*.
-   - **Yang memiliki akses (*Who has access*)**: **Siapa saja (*Anyone*)** *(PENTING: agar guru/siswa/pengawas dapat mengakses formulir publik tanpa error otorisasi)*.
-4. Klik **Terapkan (Deploy)**.
-5. Salin tautan **URL Aplikasi Web** yang berakhiran `/exec`. Contoh:
-
+1. Di pojok kanan atas editor Apps Script, klik **Terapkan (Deploy)** > **Penerapan baru (New deployment)**.
+2. Klik ikon roda gigi di samping *Pilih jenis* > pilih **Aplikasi Web (Web App)**.
+3. Atur konfigurasi wajib berikut:
+   - **Deskripsi**: misal `Produksi v1.6.9`
+   - **Jalankan sebagai (*Execute as*)**: **Saya (*Me*)** *(wajib agar seluruh pengawas/siswa publik dapat membaca & menyimpan dokumen lewat izin pemilik)*
+   - **Yang memiliki akses (*Who has access*)**: **Siapa saja (*Anyone*)**
+4. Klik **Terapkan (Deploy)**, lalu salin **URL Aplikasi Web** yang berakhiran **`/exec`**:
    ```text
    https://script.google.com/macros/s/AKfycb.../exec
    ```
+5. **Wajib Simpan URL `/exec` ke Pengaturan Web**:
+   - Buka URL `/exec` tersebut di browser.
+   - Klik **Admin** -> login memakai akun bawaan -> buka menu **Pengaturan** -> gulir ke **Bagian 5 (Database Relasional & Link Deploy)**.
+   - Tempelkan URL **`.../exec`** yang baru disalin ke kolom **Link Deploy Web App (`web_app_url`)**, pastikan **tidak** berakhiran `/dev`.
+   - Klik **Perbarui Seluruh Pengaturan Sistem**.
+
+> [!IMPORTANT]
+> **Kenapa `web_app_url` harus diisi link `/exec`?**
+> Pada Apps Script, pemanggilan `ScriptApp.getService().getUrl()` sering mengembalikan URL `@HEAD` yang berakhiran `/dev` (hanya dapat dibuka oleh pemilik script). Dengan menyimpan link resmi **`.../exec`** di `web_app_url`, seluruh navigasi lintas halaman (Beranda, Daftar Hadir, Login, hingga Dashboard Admin) selalu berjalan di `/exec` sehingga bisa diakses oleh akun Google lain maupun perangkat pengawas tanpa error izin akses.
 
 ---
 
-### Langkah 5: Pengaturan Link Deploy Web App (Sudah Otomatis & Fleksibel — Tidak Perlu Edit Kode!)
+### 💡 Tips Pembaruan Kode di Masa Depan
 
-Sekarang **tidak ada lagi link deploy yang di-hardcode** di dalam `Code.gs`, `AppJS.html`, maupun `StyleCSS.html`. Anda **tidak perlu** repot mengubah link di file kode satu per satu saat deploy ke akun atau URL baru.
-
-Sistem (`getAppUrl()` di `Code.gs`) membaca URL aplikasi Web secara otomatis dengan urutan prioritas berikut:
-
-1. **Sheet `Pengaturan` (`web_app_url`)** — jika Anda mengisinya di database/menu Pengaturan, URL ini yang diprioritaskan.
-2. **Script Properties (`WEB_APP_URL`)** — cadangan di setelan proyek Apps Script (opsional).
-3. **Deteksi Otomatis Google Apps Script (`ScriptApp.getService().getUrl()`)** — jika kolom `web_app_url` dikosongkan, sistem otomatis mengambil link `/exec` aktif tempat aplikasi di-deploy.
+Jika melakukan pembaruan kode ke deployment yang sudah berjalan:
+- Jangan membuat *New Deployment* baru jika ingin mempertahankan URL lama.
+- Di Apps Script, klik **Terapkan > Kelola penerapan > ikon Pensil (Edit) > pilih Versi baru > Terapkan** (atau gunakan skrip Clasp deploy ke deployment ID aktif).
 
 ---
 
-### 🔄 Panduan Pengaturan Fleksibel: Link Deploy & Ganti Database Tanpa Edit Kode
+## 🔑 4. Akun & Kredensial Bawaan (`Users`)
 
-Semua pengaturan link dan database kini bisa dikelola langsung dari **Menu Pengaturan > Bagian 5 (Database Relasional Google Spreadsheet & Link Deploy)** di tampilan web Admin:
+Setelah menjalankan `setupSpreadsheetDatabase()`, tersedia 2 akun bawaan pada sheet `Users` (disarankan langsung mengganti password melalui menu **Manajemen User** atau **Profil**):
 
-#### A. Mengatur Link Deploy Web App (`web_app_url`) via Web
-
-1. Login sebagai **Admin**, lalu buka menu **Pengaturan**.
-2. Gulir ke kotak **5. Database Relasional Google Spreadsheet & Link Deploy**.
-3. Pada kolom **Link Deploy Web App (`web_app_url`)**:
-   - Klik tombol **Deteksi URL Deploy** untuk mengisi otomatis link `/exec` aktif, **atau** tempel link `/exec` Web App Anda secara manual.
-   - *(Bisa juga dikosongkan jika ingin sistem selalu mengikuti link deploy aktif secara otomatis).*
-4. Klik tombol **Perbarui Seluruh Pengaturan Sistem** agar tersimpan permanen ke sheet `Pengaturan`.
-
-#### B. Mengganti Target Database Google Spreadsheet Sewaktu-Waktu
-
-Jika suatu saat Anda ingin memindahkan database ke Google Spreadsheet lain (misalnya ganti tahun ajaran, pindah akun, atau memakai file database cadangan) **tanpa menyentuh kode `Code.gs`**:
-
-1. Siapkan Google Spreadsheet target dan pastikan akun Google pemilik Web App memiliki izin **Editor (Edit)** di Spreadsheet tersebut.
-2. Di halaman **Pengaturan > Bagian 5**, Anda dapat melihat nama dan **Spreadsheet ID Aktif** yang sedang dipakai saat ini.
-3. Tempelkan **URL lengkap Google Sheets** (contoh: `https://docs.google.com/spreadsheets/d/ABC123.../edit`) atau cukup **Spreadsheet ID**-nya ke kolom **Ganti Target Database Google Spreadsheet (URL / ID)**.
-4. Klik tombol **Hubungkan & Ganti Database**.
-   - Sistem akan **mengecek akses file terlebih dahulu** sebelum mengganti koneksi. Jika link salah atau belum diberi izin Edit, database lama tetap aman dan tidak akan error.
-   - Jika valid, seluruh cache langsung dibersihkan dan aplikasi seketika membaca/menulis ke Spreadsheet baru tersebut.
-   - Jika Spreadsheet baru masih kosong, buka **Inisialisasi Ulang Database & Seed Data** untuk membuat 10 lembar sheet dan data awalnya.
-5. Jika ingin kembali ke database bawaan yang tertulis di `TARGET_SPREADSHEET_ID` (`Code.gs`), cukup klik tombol **Default**.
-
-> **Urutan Prioritas Database di `Code.gs` (`getSpreadsheet()`):**
->
-> 1. Database Pilihan dari Menu Pengaturan (`CUSTOM_SPREADSHEET_ID` di `ScriptProperties`)
-> 2. Konstanta `TARGET_SPREADSHEET_ID` di `Code.gs`
-> 3. Spreadsheet aktif (*container-bound*) / `SPREADSHEET_ID` cadangan / buat file Spreadsheet baru otomatis.
+- **Super Admin**: Username `admin` / Password `admin123` (role: `admin`)
+- **Operator**: Username `operator` / Password `operator123` (role: `operator`)
 
 ---
 
-### 💡 Tips Pembaruan Kode Selanjutnya (Kelola Penerapan)
+## 🖼️ 5. Aset & Target Default Bawaan (`Code.gs`)
 
-Jika di masa depan Anda melakukan revisi/perubahan kode:
-
-- **JANGAN** membuat *New Deployment* baru (karena URL web akan berubah dan Anda harus membagikan link baru lagi ke pengguna).
-- Cukup gunakan menu: **Terapkan (Deploy)** > **Kelola penerapan (Manage deployments)** > klik ikon **Pensil (Edit)** pada deployment aktif > di bagian *Versi* pilih **Versi baru (New version)** > klik **Terapkan**.
-- Dengan cara ini, link web yang sudah dibagikan ke seluruh guru dan pengawas **tetap sama dan tidak akan pernah berubah**.
-
----
-
-## 🔑 4. Akun & Kredensial Bawaan
-
-- **Super Admin**: Username `admin` / Password `admin123`
-- **Operator**: Username `guru` atau `operator` / Password `guru123` atau `operator123`
-
----
-
-## 🖼️ 5. Aset Bawaan (Default Assets)
-
-- **Logo Sekolah**: `https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI`
-- **Kop Surat**: `https://drive.google.com/thumbnail?id=1Z80pVGJv9v-GFwjE1_kBi_G9uRlR2gN7`
-- **Folder Google Drive**: `https://drive.google.com/drive/folders/19fGt2rXhNLL_N-vCLUXC_CmSiwi7UzGR` (ID: `19fGt2rXhNLL_N-vCLUXC_CmSiwi7UzGR`)
+- **Logo Sekolah Default**: `https://drive.google.com/thumbnail?id=1GUfUommgYjV-cnhU0tTB8kRJy8iXagkI&sz=w1600`
+- **Kop Surat Banner Default**: `https://drive.google.com/thumbnail?id=1QXtnYwIrCc-pihDUoidjkRW5UVWykOn-&sz=w1600`
+- **Folder Google Drive Default**: `https://drive.google.com/drive/folders/19fGt2rXhNLL_N-vCLUXC_CmSiwi7UzGR`
