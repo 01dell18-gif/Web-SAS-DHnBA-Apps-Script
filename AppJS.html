@@ -7,6 +7,18 @@
 
 window.APP_URL = '<?= appUrl ?>';
 window.CURRENT_PAGE = '<?= currentPage ?>';
+window.APP_BUILD = '<?= (typeof appVersion !== "undefined" && appVersion && appVersion.build) ? appVersion.build : "" ?>';
+
+(function syncClientBuildCache() {
+    try {
+        if (window.APP_BUILD && sessionStorage.getItem('sas_cache_build') !== window.APP_BUILD) {
+            sessionStorage.removeItem('sas_cache_bundle');
+            sessionStorage.removeItem('sas_cache_time');
+            localStorage.removeItem('sas_exec_app_url');
+            sessionStorage.setItem('sas_cache_build', window.APP_BUILD);
+        }
+    } catch (e) {}
+})();
 
 // Universal Navigation Helpers for Google Apps Script Web App
 function getAppUrl() {

@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.9',
-  build: 'Build 70',
+  version: 'v1.6.10',
+  build: 'Build 71',
   releaseDate: '29 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Auto-invalidasi cache server & klien per versi build serta TTL singkat cache Pengaturan (60 detik) agar perubahan web_app_url (/exec) langsung terbaca.',
     'Perbaikan resolusi URL aplikasi (/exec) agar navigasi Admin, Dashboard, dan menu lain tidak mengarah ke URL /dev.',
     'Fitur Auto-Refresh 15d otomatis setiap 15 detik pada menu Arsip Pakta Integritas Ujian dan Audit & Rekonsiliasi Dokumen Ujian.',
     'Penyesuaian ukuran seluruh menu, navbar, bottom bar, kartu, formulir, tabel, dan drawer di mode mobile agar proporsional dan tidak kebesaran.',
@@ -171,6 +172,7 @@ function ensureAllMasterSheetsSeeded() {
 
 function doGet(e) {
   try {
+    ensureCacheVersionMatch();
     var page = (e && e.parameter && e.parameter.page) || 'index';
     _activePage = page;
     _activeParams = e && e.parameter ? e.parameter : {};
@@ -448,6 +450,29 @@ function ensureSheetDimensions(sheet, requiredRows, requiredCols) {
   } catch (e) {
     Logger.log('ensureSheetDimensions cols error: ' + e);
   }
+}
+
+var _cacheVersionChecked = false;
+function ensureCacheVersionMatch() {
+  if (_cacheVersionChecked) return;
+  _cacheVersionChecked = true;
+  try {
+    var cache = CacheService.getScriptCache();
+    var curBuild = cache.get('sas_active_build');
+    var targetBuild = (typeof APP_VERSION_INFO !== 'undefined' && APP_VERSION_INFO.build) ? APP_VERSION_INFO.build : 'Build 71';
+    if (curBuild !== targetBuild) {
+      invalidateCaches();
+      cache.put('sas_active_build', targetBuild, 21600);
+    }
+  } catch (e) {}
+}
+
+function onEdit(e) {
+  try {
+    if (e && e.range && e.range.getSheet().getName() === SHEET_NAMES.SETTINGS) {
+      invalidateCaches();
+    }
+  } catch (err) {}
 }
 
 function invalidateCaches() {
@@ -1511,9 +1536,10 @@ function apiGetFreshSettings() {
 }
 
 function getSettingsMap() {
+  ensureCacheVersionMatch();
   if (_cachedSettingsMap) return _cachedSettingsMap;
 
-  // 1. Check high-speed ScriptCache (<5ms)
+  // 1. Check high-speed ScriptCache (<5ms, 60s TTL so manual Google Sheets edits apply promptly)
   var cached = getScriptCacheJson('sas_settings_map');
   if (cached && typeof cached === 'object' && cached.nama_sekolah) {
     attachAssetBase64ToSettings(cached);
@@ -1641,7 +1667,7 @@ function getSettingsMap() {
         mapToCache[mk] = map[mk];
       }
     }
-    putScriptCacheJson('sas_settings_map', mapToCache, 21600);
+    putScriptCacheJson('sas_settings_map', mapToCache, 60);
 
     attachAssetBase64ToSettings(map);
     _cachedSettingsMap = map;
