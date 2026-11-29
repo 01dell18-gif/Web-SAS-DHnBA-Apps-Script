@@ -26,12 +26,13 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.10',
-  build: 'Build 71',
+  version: 'v1.6.11',
+  build: 'Build 72',
   releaseDate: '29 November 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
+    'Mengubah konfigurasi webapp access di appsscript.json menjadi ANYONE_ANONYMOUS agar seluruh deployment dapat dibuka publik tanpa wajib login akun Google.',
     'Auto-invalidasi cache server & klien per versi build serta TTL singkat cache Pengaturan (60 detik) agar perubahan web_app_url (/exec) langsung terbaca.',
     'Perbaikan resolusi URL aplikasi (/exec) agar navigasi Admin, Dashboard, dan menu lain tidak mengarah ke URL /dev.',
     'Fitur Auto-Refresh 15d otomatis setiap 15 detik pada menu Arsip Pakta Integritas Ujian dan Audit & Rekonsiliasi Dokumen Ujian.',
