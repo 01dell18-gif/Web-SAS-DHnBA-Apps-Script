@@ -26,16 +26,16 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v2.0.0',
-  build: 'Build 74',
+  version: 'v2.0.1',
+  build: 'Build 75',
   releaseDate: '2 Desember 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
-    'Penggabungan menu Daftar Hadir & Berita Acara menjadi 1 formulir terpadu (DHBA) dengan switcher pratinjau A4 dan dropdown waktu 24 jam.',
-    'Penggabungan Arsip Daftar Hadir, Arsip Berita Acara, dan Audit Rekonsiliasi menjadi 1 menu "Arsip Daftar Hadir dan Berita Acara" dilengkapi Unduh ZIP dan Auto-Refresh 15d.',
-    'Menu baru "Rekap Kehadiran Harian per Tingkat" dengan filter harian/tingkat/kelas/status/mapel, 7 kartu ringkasan, cetak A4, dan ekspor Excel.',
-    'Konfigurasi akses publik ANYONE_ANONYMOUS dan resolusi URL /exec agar dapat diakses lancar lintas akun dan perangkat.'
+    'Perbaikan dropdown Waktu Mulai - Selesai pada DHBA agar mengambang bebas di atas kartu dan tidak terpotong.',
+    'Penghapusan underline nama guru/pejabat di seluruh tanda tangan A4 serta optimasi cetak 1/2 halaman Daftar Hadir & halaman 2 Berita Acara.',
+    'Normalisasi status kehadiran ("Hadir", "Sakit", "Izin", "Dispensasi", "Tidak Hadir") di Rekap Kehadiran Harian per Tingkat dan Arsip ZIP, serta opsi cetak Portrait/Landscape.',
+    'Pemindahan menu Template Ujian & Redaksi Berita Acara ke grup Rekap dan Laporan serta sinkronisasi cache server real-time.'
   ]
 };
 
@@ -2173,6 +2173,13 @@ function apiDeleteDHBAPair(absensiId, baId) {
 
 function apiGetDHBAData() {
   try {
+    try {
+      CacheService.getScriptCache().removeAll([
+        'sas_tbl_' + SHEET_NAMES.ABSENSI,
+        'sas_tbl_' + SHEET_NAMES.BERITA_ACARA,
+        'sas_tbl_' + SHEET_NAMES.CLASSES
+      ]);
+    } catch (eCache) {}
     delete _requestTableCache[SHEET_NAMES.ABSENSI];
     delete _requestTableCache[SHEET_NAMES.BERITA_ACARA];
     delete _requestTableCache[SHEET_NAMES.CLASSES];

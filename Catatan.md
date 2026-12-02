@@ -61,3 +61,18 @@
 - **Pembersihan File Lama**:
   - Menghapus `Absensi.html`, `BeritaAcara.html`, `AdminArsipAbsensi.html`, `AdminArsipBeritaAcara.html`, dan `AdminRekonsiliasi.html`, serta memperbarui seluruh menu navigasi publik, mobile drawer, dan sidebar admin.
   - Route alias lama di `Code.gs` (`absensi`, `berita-acara`, `admin-absensi`, `admin-berita-acara`, `rekonsiliasi`) diarahkan otomatis ke `DHBA` / `AdminArsipDHBA`.
+
+---
+
+## 3. Ringkasan Perbaikan Terbaru (`v2.0.1 / Build 75` — 2 Desember 2026)
+
+- **DHBA Dropdown Waktu, TTD Tanpa Underline, & Pagination Cetak A4 ([`DHBA.html`](DHBA.html), [`PreviewA4CSS.html`](PreviewA4CSS.html), [`Preview.html`](Preview.html))**:
+  - `.card-identitas-dhba` diset `overflow: visible !important` dan dropdown waktu 24 jam menggunakan `position: fixed; z-index: 99999` berdasar `getBoundingClientRect()` (otomatis terbalik ke atas jika mepet bawah layar) agar tidak pernah terpotong oleh batas card.
+  - Seluruh nama guru/pengawas/kepala sekolah pada blok TTD di semua dokumen (`DHBA.html`, `Preview.html`, `AdminArsipDHBA.html`, `PreviewA4CSS.html`, `PaktaIntegritas.html`, `AdminTemplatePakta.html`, `AdminRekapHarianTingkat.html`) tidak lagi memakai garis bawah (`text-decoration: underline`).
+  - Daftar Hadir otomatis memakai kepadatan pintar (`.dh-fit-normal` <= 28 siswa, `.dh-fit-compact` 29–38 siswa agar muat 1 lembar A4 bersama rekap & TTD, `.dh-fit-multipage` > 38 siswa dengan header tabel berulang di halaman 2). Halaman 2 Berita Acara (`#printableA4AreaBA2`) dipastikan selalu mulai di halaman 2 (`a4-page-break-before`) dengan grid foto proporsional.
+- **Rekap Kehadiran Harian per Tingkat & Normalisasi Status Database ([`AdminRekapHarianTingkat.html`](AdminRekapHarianTingkat.html), [`AdminArsipDHBA.html`](AdminArsipDHBA.html), [`Code.gs`](Code.gs))**:
+  - Menambahkan `normalizeAttendanceStatusCode()` untuk membaca status `'Hadir'`, `'Sakit'`, `'Izin'`, `'Dispensasi'`, `'Tidak Hadir'`/`'Alpha'` secara akurat (sebelumnya `'Hadir'` terbaca sebagai `Alpha`), serta fallback ringkasan angka sesi jika `data_siswa` kosong.
+  - Menambahkan pilihan orientasi cetak (`Pilih di Printer`, `A4 Portrait`, `A4 Landscape`) dan menghapus kunci `A4 portrait` bawaan agar dialog print browser dapat mencetak **Portrait maupun Landscape**, serta menyembunyikan `.admin-bottom-nav` saat mencetak.
+  - `apiGetDHBAData()` kini membersihkan `ScriptCache` tabel `Absensi`, `BeritaAcara`, dan `Kelas` agar data yang tampil selalu sinkron dengan sheet Google Spreadsheet.
+- **Struktur Menu Sidebar ([`Sidebar.html`](Sidebar.html))**:
+  - Memindahkan menu **Template Ujian & Redaksi Berita Acara** (`?page=template`) ke grup **Rekap dan Laporan**.

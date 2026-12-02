@@ -52,7 +52,7 @@
     </div>
 
     <!-- GRUP 2: REKAP DAN LAPORAN -->
-    <? var isRekapActive = (typeof currentPage !== 'undefined' && ['rekap-kehadiran', 'rekap-harian', 'rekap-harian-tingkat', 'arsip-dhba'].indexOf(currentPage) !== -1); ?>
+    <? var isRekapActive = (typeof currentPage !== 'undefined' && ['rekap-kehadiran', 'rekap-harian', 'rekap-harian-tingkat', 'arsip-dhba', 'template'].indexOf(currentPage) !== -1); ?>
     <div class="sidebar-nav-group <?= isRekapActive ? 'is-open' : '' ?>" id="groupRekap">
         <button type="button" class="sidebar-group-header <?= isRekapActive ? 'has-active' : '' ?>" onclick="toggleSidebarGroup(this, event)">
             <span class="group-header-left">
@@ -74,6 +74,10 @@
             <a href="<?= appUrl ?>?page=arsip-dhba" target="_top" onclick="navigateTo('arsip-dhba'); return false;" class="sidebar-sub-item <?= (currentPage === 'arsip-dhba') ? 'active' : '' ?>">
                 <span class="sidebar-sub-bullet"></span>
                 <span class="sidebar-sub-text">Arsip Daftar Hadir dan Berita Acara</span>
+            </a>
+            <a href="<?= appUrl ?>?page=template" target="_top" onclick="navigateTo('template'); return false;" class="sidebar-sub-item admin-only-item <?= (currentPage === 'template') ? 'active' : '' ?>">
+                <span class="sidebar-sub-bullet"></span>
+                <span class="sidebar-sub-text">Template Ujian &amp; Redaksi Berita Acara</span>
             </a>
         </div>
     </div>
@@ -107,7 +111,7 @@
 
     <!-- GRUP 3: PENGATURAN SISTEM (ADMIN & OPERATOR) -->
     <div id="sidebarAdminSettingsGroup">
-        <? var isSettingsActive = (typeof currentPage !== 'undefined' && ['template', 'pengaturan', 'users', 'profil'].indexOf(currentPage) !== -1); ?>
+        <? var isSettingsActive = (typeof currentPage !== 'undefined' && ['pengaturan', 'users', 'profil'].indexOf(currentPage) !== -1); ?>
         <div class="sidebar-nav-group <?= isSettingsActive ? 'is-open' : '' ?>" id="groupPengaturan">
             <button type="button" class="sidebar-group-header <?= isSettingsActive ? 'has-active' : '' ?>" onclick="toggleSidebarGroup(this, event)">
                 <span class="group-header-left">
@@ -118,10 +122,6 @@
             </button>
             <div class="sidebar-group-sub">
                 <div class="sidebar-tree-line"></div>
-                <a href="<?= appUrl ?>?page=template" target="_top" onclick="navigateTo('template'); return false;" class="sidebar-sub-item admin-only-item <?= (currentPage === 'template') ? 'active' : '' ?>">
-                    <span class="sidebar-sub-bullet"></span>
-                    <span class="sidebar-sub-text">Template Ujian</span>
-                </a>
                 <a href="<?= appUrl ?>?page=pengaturan" target="_top" onclick="navigateTo('pengaturan'); return false;" class="sidebar-sub-item admin-only-item <?= (currentPage === 'pengaturan') ? 'active' : '' ?>">
                     <span class="sidebar-sub-bullet"></span>
                     <span class="sidebar-sub-text">Pengaturan Kop & Drive</span>

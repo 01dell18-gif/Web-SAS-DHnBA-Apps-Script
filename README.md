@@ -1,7 +1,7 @@
 # Sistem Administrasi Ujian (SAS) — Format Resmi A4
 
 **Aplikasi Web Terpadu Daftar Hadir & Berita Acara (DHBA), Rekap Kehadiran Harian per Tingkat, dan Pakta Integritas Ujian (Format A4 PDF, ZIP & Excel `.xlsx`)**  
-**SMK NEGERI FYJ CHANNEL** — Berbasis **Google Apps Script** & **Google Spreadsheet Database Relasional** (`v2.0.0 / Build 74`).
+**SMK NEGERI FYJ CHANNEL** — Berbasis **Google Apps Script** & **Google Spreadsheet Database Relasional** (`v2.0.1 / Build 75`).
 
 ---
 

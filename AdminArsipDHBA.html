@@ -770,6 +770,16 @@ function buildKopHtmlForZip(settings) {
            '</div></div>';
 }
 
+function normalizeAttendanceStatusCode(raw) {
+    var s = String(raw === undefined || raw === null ? 'H' : raw).trim().toLowerCase();
+    if (!s || s === 'hadir' || s === 'h') return 'H';
+    if (s === 'sakit' || s === 's') return 'S';
+    if (s === 'izin' || s === 'i') return 'I';
+    if (s === 'dispensasi' || s === 'dispen' || s === 'd') return 'D';
+    if (s === 'tidak hadir' || s === 'alpha' || s === 'alpa' || s === 'a') return 'A';
+    return 'H';
+}
+
 function buildAbsensiHtmlForZip(rec, settings) {
     var students = [];
     try {
@@ -778,7 +788,7 @@ function buildAbsensiHtmlForZip(rec, settings) {
 
     var rowsHtml = '';
     students.forEach(function(st, idx) {
-        var ket = st.status || 'H';
+        var ket = normalizeAttendanceStatusCode(st.status || st.kehadiran);
         var ketColor = ket === 'H' ? '#15803d' : (ket === 'S' ? '#ca8a04' : (ket === 'I' ? '#0284c7' : (ket === 'D' ? '#2563eb' : '#dc2626')));
         var ketText = ket === 'H' ? 'Hadir' : (ket === 'S' ? 'Sakit' : (ket === 'I' ? 'Izin' : (ket === 'D' ? 'Dispensasi' : 'Alpha')));
         var sign = (ket === 'H' && st.ttd) ? '<img src="' + st.ttd + '" style="max-height:22px; max-width:75px;">' : '<span style="color:#64748b; font-size:8pt;">-</span>';
@@ -797,11 +807,11 @@ function buildAbsensiHtmlForZip(rec, settings) {
 
     var ttdBlock = hasP2
         ? '<div style="display:flex; justify-content:space-between; font-size:9.5pt; margin-top:12px;">' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(rec.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_2 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_2 || '-') + '</div></div>' +
           '</div>'
         : '<div style="display:flex; justify-content:flex-end; font-size:9.5pt; margin-top:12px;">' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(rec.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(rec.nip_pengawas_1 || '-') + '</div></div>' +
           '</div>';
 
     var jamMulai = formatTimeZip(rec.jam_mulai);
@@ -899,11 +909,11 @@ function buildBeritaAcaraHtmlForZip(recBA, settings, templates) {
     var hasP2 = !!(recBA.nama_pengawas_2 && recBA.nama_pengawas_2.trim() && recBA.nama_pengawas_2.trim() !== '-');
     var ttdBlock = hasP2
         ? '<div style="display:flex; justify-content:space-between; font-size:9.5pt; margin-top:16px;">' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(recBA.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_2 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 1,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas 2,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign2 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_2) + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_2 || '-') + '</div></div>' +
           '</div>'
         : '<div style="display:flex; justify-content:flex-end; font-size:9.5pt; margin-top:16px;">' +
-          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700; text-decoration:underline;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
+          '<div style="width:45%; text-align:center;"><div>Pengawas,</div><div style="height:56px; display:flex; align-items:center; justify-content:center;">' + sign1 + '</div><div style="font-weight:700;">' + escapeHtml(recBA.nama_pengawas_1 || '-') + '</div><div style="font-size:8.5pt;">NIP. ' + escapeHtml(recBA.nip_pengawas_1 || '-') + '</div></div>' +
           '</div>';
 
     var photosHtml = '';

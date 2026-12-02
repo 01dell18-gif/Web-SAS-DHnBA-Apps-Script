@@ -200,10 +200,9 @@
 
         @media print {
             @page {
-                size: A4 portrait;
-                margin: 12mm;
+                margin: 10mm;
             }
-            .navbar, .sidebar, .sidebar-overlay, .no-print, .recorded-dates-bar, .harian-filter-card {
+            header, footer, nav, .navbar, .admin-navbar, .sidebar, .admin-sidebar, .admin-sidebar-backdrop, .admin-bottom-nav, .sidebar-overlay, .no-print, .recorded-dates-bar, .harian-filter-card {
                 display: none !important;
             }
             .admin-sidebar-layout, .admin-main {
@@ -247,7 +246,8 @@
                 padding: 4px 6px !important;
             }
         }
-    </style>
+        </style>
+        <style id="dynamicHarianPrintPage"></style>
 </head>
 <body>
 <?!= include('Header'); ?>
@@ -266,8 +266,13 @@
                     SUMATIF AKHIR SEMESTER (SAS) <?= (settings && settings.semester_aktif) ? String(settings.semester_aktif).toUpperCase() : 'GANJIL' ?> TAHUN AJARAN <?= (settings && settings.tahun_ajaran_aktif) ? settings.tahun_ajaran_aktif : '2026/2027' ?> &bull; Pantau siswa yang tidak hadir pada seluruh kelas tingkat yang sama.
                 </div>
             </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                <select id="selectPrintOrientation" class="form-select form-select-sm" style="width: auto; font-size: 0.8rem;" onchange="applyPrintOrientationRule()" title="Pilih orientasi kertas cetak A4">
+                    <option value="auto">Orientasi: Pilih di Printer</option>
+                    <option value="portrait">A4 Portrait</option>
+                    <option value="landscape">A4 Landscape</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="printHarianDoc()">
                     <i class="bi bi-printer"></i> Cetak Dokumen (A4)
                 </button>
                 <button type="button" class="btn btn-excel-solid btn-sm" onclick="exportHarianExcel()">
@@ -404,7 +409,7 @@
             <div style="width: 240px; text-align: center; font-size: 9.5pt;">
                 <div><?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Denpasar' ?>, <span id="printSignDate">-</span></div>
                 <div style="margin-bottom: 52px;">Kepala Sekolah,</div>
-                <div style="font-weight: 700; text-decoration: underline;"><?= (settings && settings.kepala_sekolah) ? settings.kepala_sekolah : '-' ?></div>
+                <div style="font-weight: 700;"><?= (settings && settings.kepala_sekolah) ? settings.kepala_sekolah : '-' ?></div>
                 <div style="font-size: 8.5pt;">NIP. <?= (settings && settings.nip_kepala_sekolah) ? settings.nip_kepala_sekolah : '-' ?></div>
             </div>
         </div>
@@ -424,6 +429,34 @@ var currentExportRows = [];
 onDocumentReady(function() {
     loadHarianInitialData();
 });
+
+function normalizeAttendanceStatusCode(raw) {
+    var s = String(raw === undefined || raw === null ? 'H' : raw).trim().toLowerCase();
+    if (!s || s === 'hadir' || s === 'h') return 'H';
+    if (s === 'sakit' || s === 's') return 'S';
+    if (s === 'izin' || s === 'i') return 'I';
+    if (s === 'dispensasi' || s === 'dispen' || s === 'd') return 'D';
+    if (s === 'tidak hadir' || s === 'alpha' || s === 'alpa' || s === 'a') return 'A';
+    return 'H';
+}
+
+function applyPrintOrientationRule() {
+    var styleEl = document.getElementById('dynamicHarianPrintPage');
+    var sel = document.getElementById('selectPrintOrientation');
+    if (!styleEl || !sel) return;
+    if (sel.value === 'portrait') {
+        styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 10mm; } }';
+    } else if (sel.value === 'landscape') {
+        styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+    } else {
+        styleEl.textContent = '';
+    }
+}
+
+function printHarianDoc() {
+    applyPrintOrientationRule();
+    window.print();
+}
 
 function normalizeDateKey(val) {
     if (!val) return '';
@@ -679,8 +712,24 @@ function applyHarianFilter() {
 
         var jamStr = formatTimeShort(ses.jam_mulai) + ' - ' + formatTimeShort(ses.jam_selesai) + ' (Sesi ' + (ses.sesi || '1') + ')';
 
+        if (!Array.isArray(students) || students.length === 0) {
+            var fbH = parseInt(ses.peserta_hadir, 10) || 0;
+            var fbD = parseInt(ses.peserta_dispensasi, 10) || 0;
+            var fbI = parseInt(ses.peserta_izin, 10) || 0;
+            var fbS = parseInt(ses.peserta_sakit, 10) || 0;
+            var fbA = parseInt(ses.peserta_tidak_hadir, 10) || 0;
+            var fbTot = parseInt(ses.total_peserta, 10) || (fbH + fbD + fbI + fbS + fbA);
+            totalPeserta += fbTot;
+            totalHadir += fbH;
+            totalDispen += fbD;
+            totalIzin += fbI;
+            totalSakit += fbS;
+            totalAlpha += fbA;
+            return;
+        }
+
         students.forEach(function(st) {
-            var code = String(st.status || 'H').toUpperCase();
+            var code = normalizeAttendanceStatusCode(st.status || st.kehadiran);
             totalPeserta++;
             if (code === 'H') totalHadir++;
             else if (code === 'S') totalSakit++;
@@ -698,7 +747,7 @@ function applyHarianFilter() {
                     tingkat: sesTingkat,
                     nama_kelas: ses.nama_kelas || '-',
                     nis: st.nis || '-',
-                    nama_siswa: st.nama || '-',
+                    nama_siswa: st.nama || st.nama_siswa || '-',
                     mata_pelajaran: ses.mata_pelajaran || '-',
                     jam_sesi: jamStr,
                     ruang: ses.ruang || '-',

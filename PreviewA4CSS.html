@@ -241,7 +241,6 @@
 
     .signature-name {
         font-weight: bold;
-        text-decoration: underline;
     }
 
     .signature-nip {
@@ -251,6 +250,29 @@
     /* Sembunyikan / Tampilkan Kolom Tanda Tangan Peserta */
     .hide-ttd-peserta .col-ttd-peserta {
         display: none !important;
+    }
+
+    /* Smart Density untuk Daftar Hadir 1 Halaman (<=38 siswa) / Multi-halaman (>38 siswa) */
+    .a4-page.dh-fit-normal {
+        padding: 10mm 15mm !important;
+    }
+    .a4-page.dh-fit-normal .kop-surat-banner { margin-bottom: 8px !important; }
+    .a4-page.dh-fit-normal .kop-surat-banner img { max-height: 88px !important; }
+    .a4-page.dh-fit-normal .table-preview-a4 { font-size: 9pt !important; margin-bottom: 8px !important; }
+    .a4-page.dh-fit-normal .table-preview-a4 th,
+    .a4-page.dh-fit-normal .table-preview-a4 td { padding: 2.5px 4px !important; line-height: 1.22 !important; }
+
+    .a4-page.dh-fit-compact {
+        padding: 8mm 14mm !important;
+    }
+    .a4-page.dh-fit-compact .kop-surat-banner { margin-bottom: 6px !important; }
+    .a4-page.dh-fit-compact .kop-surat-banner img { max-height: 70px !important; }
+    .a4-page.dh-fit-compact .table-preview-a4 { font-size: 8pt !important; margin-bottom: 6px !important; }
+    .a4-page.dh-fit-compact .table-preview-a4 th,
+    .a4-page.dh-fit-compact .table-preview-a4 td { padding: 1.5px 4px !important; line-height: 1.15 !important; }
+
+    .a4-page.dh-fit-multipage {
+        padding: 12mm 16mm !important;
     }
 
     /* Enhanced Print Rules for GAS Browser Sandbox */
@@ -341,6 +363,20 @@
             padding: 0 !important;
             overflow: visible !important;
             display: block !important;
+        }
+
+        .a4-scale-slot:not(:last-child) {
+            page-break-after: always !important;
+            break-after: page !important;
+        }
+
+        .a4-page-break-before {
+            page-break-before: always !important;
+            break-before: page !important;
+        }
+
+        .table-preview-a4 thead {
+            display: table-header-group;
         }
 
         .a4-page {

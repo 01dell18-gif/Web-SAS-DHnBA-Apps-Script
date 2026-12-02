@@ -48,6 +48,12 @@
             flex: 1;
             min-width: 82px;
         }
+        .card-identitas-dhba {
+            overflow: visible !important;
+        }
+        .card-identitas-dhba .card-header {
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+        }
         .time-24h-wrap .form-control {
             padding-right: 26px;
             text-align: center;
@@ -78,21 +84,59 @@
         }
         .time-24h-dropdown {
             display: none;
-            position: absolute;
-            top: calc(100% + 4px);
+            position: fixed;
+            top: 0;
             left: 0;
-            min-width: 110px;
-            max-height: 210px;
+            min-width: 118px;
+            max-height: 220px;
             overflow-y: auto;
             background: #ffffff;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.15);
-            z-index: 2000;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+            z-index: 99999;
             padding: 4px;
         }
         .time-24h-dropdown.open {
             display: block;
+        }
+        /* Smart Fit Layout untuk Daftar Hadir (1 lembar <= 38 siswa, 2 lembar > 38 siswa) */
+        #printableA4AreaDH.dh-fit-normal {
+            padding: 10mm 15mm !important;
+        }
+        #printableA4AreaDH.dh-fit-normal .kop-surat-banner { margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .kop-surat-banner img { max-height: 88px !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-title-block { margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-meta-table { margin-bottom: 7px !important; font-size: 9.5pt !important; }
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 { font-size: 9pt !important; margin-bottom: 8px !important; }
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 th,
+        #printableA4AreaDH.dh-fit-normal .table-preview-a4 td { padding: 2.5px 4px !important; line-height: 1.22 !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-rekap-table { margin-bottom: 8px !important; font-size: 9pt !important; }
+        #printableA4AreaDH.dh-fit-normal .dh-sign-space { height: 48px !important; }
+
+        #printableA4AreaDH.dh-fit-compact {
+            padding: 8mm 14mm !important;
+        }
+        #printableA4AreaDH.dh-fit-compact .kop-surat-banner { margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-surat-banner img { max-height: 70px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-surat { padding-bottom: 4px !important; margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .kop-logo img { max-width: 56px !important; max-height: 56px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block { margin-bottom: 5px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block h2 { font-size: 11.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-title-block h3,
+        #printableA4AreaDH.dh-fit-compact .dh-title-block div { font-size: 9.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-meta-table { margin-bottom: 5px !important; font-size: 8.5pt !important; }
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 { font-size: 8pt !important; margin-bottom: 6px !important; }
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 th,
+        #printableA4AreaDH.dh-fit-compact .table-preview-a4 td { padding: 1.5px 4px !important; line-height: 1.15 !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-rekap-table { margin-bottom: 6px !important; font-size: 8pt !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-rekap-table td { padding: 2px 4px !important; }
+        #printableA4AreaDH.dh-fit-compact .rekap-ttd-wrapper { margin-top: 5px !important; }
+        #printableA4AreaDH.dh-fit-compact .dh-sign-space { height: 40px !important; }
+        #printableA4AreaDH.dh-fit-compact #prevDHPengawasContainer { margin-top: 5px !important; font-size: 9pt !important; }
+
+        #printableA4AreaDH.dh-fit-multipage {
+            padding: 12mm 16mm !important;
         }
         .time-24h-option {
             display: block;
@@ -159,6 +203,35 @@
             .dhba-preview-block.is-active {
                 display: block !important;
             }
+            #printableA4AreaDH.dh-fit-normal,
+            #printableA4AreaDH.dh-fit-compact {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            #printableA4AreaBA1 {
+                padding: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+            }
+            #printableA4AreaBA1 .kop-surat-banner { margin-bottom: 8px !important; }
+            #printableA4AreaBA1 .kop-surat-banner img { max-height: 88px !important; }
+            #printableA4AreaBA1 #prevRedaksiContent {
+                font-size: 10.5pt !important;
+                line-height: 1.42 !important;
+                margin-bottom: 12px !important;
+            }
+            #printableA4AreaBA2 {
+                padding: 0 !important;
+                page-break-before: always !important;
+                break-before: page !important;
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            #printableA4AreaBA2 .kop-surat-banner { margin-bottom: 8px !important; }
+            #printableA4AreaBA2 .kop-surat-banner img { max-height: 85px !important; }
+            #prevPhotoGridA4 { gap: 10px !important; margin-bottom: 14px !important; }
+            #prevPhotoGridA4 > div { height: 158px !important; }
+            #prevPhotoGridA4 img { max-height: 130px !important; }
         }
     </style>
 </head>
@@ -200,7 +273,7 @@
                 <input type="hidden" id="ttd_pengawas_2_data" value="">
 
                 <!-- 1. Identitas & Jadwal Ujian -->
-                <div class="card">
+                <div class="card card-identitas-dhba">
                     <div class="card-header">
                         <span class="card-title"><i class="bi bi-calendar-event"></i> 1. Identitas & Jadwal Ujian</span>
                     </div>
@@ -489,7 +562,7 @@
                         </div>
 
                         <!-- JUDUL DH -->
-                        <div style="text-align: center; margin-bottom: 12px;">
+                        <div class="dh-title-block" style="text-align: center; margin-bottom: 12px;">
                             <h2 style="font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase;">DAFTAR HADIR PESERTA</h2>
                             <h3 id="prevDHExamTitle" style="font-size: 11pt; font-weight: bold; margin: 2px 0 0 0; text-transform: uppercase;">
                                 SUMATIF AKHIR SEMESTER (SAS) GANJIL
@@ -500,7 +573,7 @@
                         </div>
 
                         <!-- META INFO DH -->
-                        <table style="width: 100%; font-size: 10pt; margin-bottom: 10px; border-collapse: collapse;">
+                        <table class="dh-meta-table" style="width: 100%; font-size: 10pt; margin-bottom: 10px; border-collapse: collapse;">
                             <tr>
                                 <td style="width: 18%; font-weight: bold;">Mata Pelajaran</td>
                                 <td style="width: 2%;">:</td>
@@ -543,7 +616,7 @@
 
                         <!-- REKAPITULASI & TTD PENGAWAS DH -->
                         <div class="rekap-ttd-wrapper" style="page-break-inside: avoid; break-inside: avoid; margin-top: 10px;">
-                            <table style="width: 100%; font-size: 9.5pt; border-collapse: collapse; margin-bottom: 12px;" border="1">
+                            <table class="dh-rekap-table" style="width: 100%; font-size: 9.5pt; border-collapse: collapse; margin-bottom: 12px;" border="1">
                                 <tr style="background: #f8fafc; font-weight: bold; text-align: center;">
                                     <td style="padding: 4px;">Hadir (H)</td>
                                     <td style="padding: 4px;">Dispensasi (D)</td>
@@ -565,18 +638,18 @@
                             <div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 10px; page-break-inside: avoid; break-inside: avoid;" id="prevDHPengawasContainer">
                                 <div style="width: 45%; text-align: center;" id="prevDHBoxPengawas1">
                                     <div id="prevDHLabelPengawas1">Pengawas,</div>
-                                    <div style="height: 58px; display: flex; align-items: center; justify-content: center;">
+                                    <div class="dh-sign-space" style="height: 58px; display: flex; align-items: center; justify-content: center;">
                                         <img id="prevDHSignImg1" src="" style="max-height: 55px; max-width: 150px; display: none;">
                                     </div>
-                                    <div style="font-weight: bold; text-decoration: underline;" id="prevDHNamaPengawas1">( ........................................ )</div>
+                                    <div style="font-weight: bold;" id="prevDHNamaPengawas1">( ........................................ )</div>
                                     <div style="font-size: 8.5pt;" id="prevDHNipPengawas1">NIP. -</div>
                                 </div>
                                 <div style="width: 45%; text-align: center; display: none;" id="prevDHBoxPengawas2">
                                     <div>Pengawas 2,</div>
-                                    <div style="height: 58px; display: flex; align-items: center; justify-content: center;">
+                                    <div class="dh-sign-space" style="height: 58px; display: flex; align-items: center; justify-content: center;">
                                         <img id="prevDHSignImg2" src="" style="max-height: 55px; max-width: 150px; display: none;">
                                     </div>
-                                    <div style="font-weight: bold; text-decoration: underline;" id="prevDHNamaPengawas2">( ........................................ )</div>
+                                    <div style="font-weight: bold;" id="prevDHNamaPengawas2">( ........................................ )</div>
                                     <div style="font-size: 8.5pt;" id="prevDHNipPengawas2">NIP. -</div>
                                 </div>
                             </div>
@@ -625,7 +698,7 @@
                                 <div style="height: 65px; display: flex; align-items: center; justify-content: center;">
                                     <img id="prevBA1SignImg1" src="" style="max-height: 60px; max-width: 150px; display: none;">
                                 </div>
-                                <div style="font-weight: bold; text-decoration: underline;" id="prevBA1NamaPengawas1">( ........................................ )</div>
+                                <div style="font-weight: bold;" id="prevBA1NamaPengawas1">( ........................................ )</div>
                                 <div style="font-size: 9pt;" id="prevBA1NipPengawas1">NIP. -</div>
                             </div>
                             <div style="width: 45%; text-align: center; display: none;" id="prevBA1BoxPengawas2">
@@ -633,14 +706,14 @@
                                 <div style="height: 65px; display: flex; align-items: center; justify-content: center;">
                                     <img id="prevBA1SignImg2" src="" style="max-height: 60px; max-width: 150px; display: none;">
                                 </div>
-                                <div style="font-weight: bold; text-decoration: underline;" id="prevBA1NamaPengawas2">( ........................................ )</div>
+                                <div style="font-weight: bold;" id="prevBA1NamaPengawas2">( ........................................ )</div>
                                 <div style="font-size: 9pt;" id="prevBA1NipPengawas2">NIP. -</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- HALAMAN 2: LAMPIRAN FOTO DOKUMENTASI -->
-                    <div class="a4-page" id="printableA4AreaBA2">
+                    <div class="a4-page a4-page-break-before" id="printableA4AreaBA2">
                         <div id="previewKopSuratBA2" class="<?= (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) ? 'kop-surat-banner' : 'kop-surat' ?>">
                         <? if (settings && settings.kop_mode === 'image' && (settings.kop_header || settings.kop_image_path)) { ?>
                             <img referrerpolicy="no-referrer" src="<?= (settings && settings.kop_base64 && String(settings.kop_base64).indexOf('data:image/') === 0) ? settings.kop_base64 : (settings.kop_header || settings.kop_image_path) ?>" data-fallback="<?= (settings.kop_header || settings.kop_image_path) ?>" onerror="if(this.dataset.fallback && this.src !== this.dataset.fallback){this.src=this.dataset.fallback;}" alt="Kop Surat" style="width: 100%; max-height: 110px; object-fit: contain; display: block; margin: 0 auto;">
@@ -681,27 +754,27 @@
                             </tr>
                         </table>
 
-                        <div id="prevPhotoGridA4" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 25px;">
-                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 1</span></div>
-                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 2</span></div>
-                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 3</span></div>
-                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 4</span></div>
+                        <div id="prevPhotoGridA4" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px;">
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 1</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 2</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 3</span></div>
+                            <div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;"><span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi 4</span></div>
                         </div>
 
-                        <div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 20px;" id="prevBA2PengawasContainer">
+                        <div style="display: flex; justify-content: flex-end; font-size: 10pt; margin-top: 14px;" id="prevBA2PengawasContainer">
                             <div style="width: 45%; text-align: center;" id="prevBA2BoxPengawas1">
                                 <div id="prevBA2LabelPengawas1">Pengawas,</div>
                                 <div style="height: 55px; display: flex; align-items: center; justify-content: center;">
                                     <img id="prevBA2SignImg1" src="" style="max-height: 50px; max-width: 140px; display: none;">
                                 </div>
-                                <div style="font-weight: bold; text-decoration: underline;" id="prevBA2NamaPengawas1">( ........................................ )</div>
+                                <div style="font-weight: bold;" id="prevBA2NamaPengawas1">( ........................................ )</div>
                             </div>
                             <div style="width: 45%; text-align: center; display: none;" id="prevBA2BoxPengawas2">
                                 <div>Pengawas 2,</div>
                                 <div style="height: 55px; display: flex; align-items: center; justify-content: center;">
                                     <img id="prevBA2SignImg2" src="" style="max-height: 50px; max-width: 140px; display: none;">
                                 </div>
-                                <div style="font-weight: bold; text-decoration: underline;" id="prevBA2NamaPengawas2">( ........................................ )</div>
+                                <div style="font-weight: bold;" id="prevBA2NamaPengawas2">( ........................................ )</div>
                             </div>
                         </div>
                     </div>
@@ -785,6 +858,13 @@ function initTimeDropdowns() {
             closeAllTimeDropdowns();
         }
     });
+    window.addEventListener('scroll', function(e) {
+        if (e && e.target && e.target.closest && e.target.closest('.time-24h-dropdown')) return;
+        closeAllTimeDropdowns();
+    }, true);
+    window.addEventListener('resize', function() {
+        closeAllTimeDropdowns();
+    });
 }
 
 function closeAllTimeDropdowns(exceptId) {
@@ -799,14 +879,25 @@ function openTimeDropdown(fieldId) {
     closeAllTimeDropdowns(fieldId);
     var dd = document.getElementById('dd_' + fieldId);
     var inp = document.getElementById(fieldId);
-    if (!dd) return;
-    var cur = inp ? inp.value.trim() : '';
+    if (!dd || !inp) return;
+    var cur = inp.value.trim();
     var selBtn = null;
     dd.querySelectorAll('.time-24h-option').forEach(function(btn) {
         var isMatch = (btn.getAttribute('data-val') === cur);
         btn.classList.toggle('selected', isMatch);
         if (isMatch) selBtn = btn;
     });
+    var rect = inp.getBoundingClientRect();
+    var ddWidth = Math.max(rect.width || 110, 118);
+    var ddMaxH = 220;
+    var spaceBelow = window.innerHeight - rect.bottom;
+    var topPos = (spaceBelow >= ddMaxH + 8 || spaceBelow >= rect.top)
+        ? (rect.bottom + 4)
+        : Math.max(8, rect.top - Math.min(ddMaxH, 220) - 4);
+    var leftPos = Math.max(8, Math.min(rect.left, window.innerWidth - ddWidth - 8));
+    dd.style.width = ddWidth + 'px';
+    dd.style.left = leftPos + 'px';
+    dd.style.top = topPos + 'px';
     dd.classList.add('open');
     if (selBtn) {
         dd.scrollTop = Math.max(0, selBtn.offsetTop - 60);
@@ -1014,8 +1105,22 @@ function renderStudentFormInputs(students) {
     container.innerHTML = html;
 }
 
+function applySmartDHDensityClass(count) {
+    var areaDH = document.getElementById('printableA4AreaDH');
+    if (!areaDH) return;
+    areaDH.classList.remove('dh-fit-normal', 'dh-fit-compact', 'dh-fit-multipage');
+    if (count > 38) {
+        areaDH.classList.add('dh-fit-multipage');
+    } else if (count > 28) {
+        areaDH.classList.add('dh-fit-compact');
+    } else {
+        areaDH.classList.add('dh-fit-normal');
+    }
+}
+
 function renderStudentTablePreview(students) {
     var tbody = document.getElementById('prevDHTableBody');
+    applySmartDHDensityClass((students && students.length) ? students.length : 0);
     if (!students || students.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">Belum ada siswa terpilih.</td></tr>';
         return;
@@ -1157,12 +1262,12 @@ function renderPhotosGrid() {
     var prevHtml = '';
     for (var i = 0; i < 4; i++) {
         if (uploadedPhotos[i]) {
-            prevHtml += '<div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; height: 185px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; overflow: hidden;">' +
-                '<img src="' + uploadedPhotos[i] + '" style="max-width: 100%; max-height: 160px; object-fit: contain; border-radius: 4px;">' +
+            prevHtml += '<div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; overflow: hidden;">' +
+                '<img src="' + uploadedPhotos[i] + '" style="max-width: 100%; max-height: 142px; object-fit: contain; border-radius: 4px;">' +
                 '<div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Dokumentasi ' + (i + 1) + '</div>' +
                 '</div>';
         } else {
-            prevHtml += '<div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 185px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;">' +
+            prevHtml += '<div style="border: 1px dashed #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f8fafc;">' +
                 '<span style="font-size: 9pt; color: #94a3b8;">Foto Dokumentasi ' + (i + 1) + '</span>' +
                 '</div>';
         }
