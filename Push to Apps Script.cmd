@@ -58,12 +58,24 @@ if (-not (Test-Path -LiteralPath $claspIgnorePath)) {
     Write-Host "Info          : File .claspignore dibuat otomatis." -ForegroundColor Yellow
 }
 
-# Hitung file yang akan dikirim
+# Hitung file yang akan dikirim & verifikasi manifes akses anonim
 $htmlCount = @(Get-ChildItem -LiteralPath $projectDir -Filter "*.html" -File).Count
 $hasCode = Test-Path -LiteralPath (Join-Path $projectDir "Code.gs")
-$hasManifest = Test-Path -LiteralPath (Join-Path $projectDir "appsscript.json")
+$manifestPath = Join-Path $projectDir "appsscript.json"
+$hasManifest = Test-Path -LiteralPath $manifestPath
 $totalFiles = $htmlCount + $(if ($hasCode) { 1 } else { 0 }) + $(if ($hasManifest) { 1 } else { 0 })
 Write-Host "Berkas Target : $totalFiles file (Code.gs, appsscript.json, $htmlCount file HTML)" -ForegroundColor Gray
+
+if ($hasManifest) {
+    try {
+        $manifestRaw = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8
+        if ($manifestRaw -match '"access"\s*:\s*"ANYONE_ANONYMOUS"') {
+            Write-Host "Akses Web App : ANYONE_ANONYMOUS (OK - Bebas akses lintas akun/perangkat)" -ForegroundColor Green
+        } else {
+            Write-Host "[PERINGATAN] appsscript.json tidak diset ke ANYONE_ANONYMOUS!" -ForegroundColor Red
+        }
+    } catch {}
+}
 
 # 3. Baca Script ID saat ini dari .clasp.json
 $claspJsonPath = Join-Path $projectDir ".clasp.json"
@@ -185,9 +197,10 @@ if ($pushExit -eq 0) {
     Write-Host "https://script.google.com/home/projects/$targetScriptId/edit" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "Langkah berikutnya di browser Apps Script:" -ForegroundColor Yellow
-    Write-Host "1. Refresh halaman editor Apps Script untuk melihat seluruh file." -ForegroundColor White
+    Write-Host "1. Refresh halaman editor Apps Script untuk melihat seluruh $totalFiles berkas." -ForegroundColor White
     Write-Host "2. Jika proyek/database baru, jalankan fungsi 'setupSpreadsheetDatabase' sekali." -ForegroundColor White
-    Write-Host "3. Klik 'Terapkan' (Deploy) -> 'Penerapan baru' -> Aplikasi Web -> Execute as: Me -> Who has access: Anyone." -ForegroundColor White
+    Write-Host "3. Deploy Aplikasi Web: 'Terapkan' -> 'Penerapan baru' (atau 'Kelola penerapan' -> Versi baru), Execute as: Me, Who has access: Anyone." -ForegroundColor White
+    Write-Host "4. Salin URL .../exec dan simpan di menu Admin -> Pengaturan -> web_app_url." -ForegroundColor White
 } else {
     Write-Host "=================================================================" -ForegroundColor Red
     Write-Host "   GAGAL PUSH KE APPS SCRIPT (Exit Code: $pushExit)" -ForegroundColor Red

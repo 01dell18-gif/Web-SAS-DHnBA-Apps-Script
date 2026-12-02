@@ -8,7 +8,7 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 
 **SELALU baca isi file `Catatan.md` di root proyek terlebih dahulu sebelum melakukan update, modifikasi kode, atau deployment apa pun.**
 - Pastikan seluruh aturan kritis konektivitas (`appsscript.json` `ANYONE_ANONYMOUS`, URL `/exec`, resolusi Kop Surat Base64/Canvas, `authPages` di `StyleCSS.html`, kompatibilitas 12 sheet database, dan alur deployment) tetap terjaga.
-- Setelah selesai melakukan pembaruan, perbarui juga ringkasan perubahan terbaru di bagian bawah `Catatan.md` serta lakukan analisis ulang/validasi menyeluruh sebelum dianggap selesai.
+- Setelah selesai melakukan pembaruan, perbarui juga ringkasan perubahan terbaru di bagian bawah `Catatan.md`, selaraskan semua file `.md` (`README.md`, `README_DEPLOY.md`, `SKEMA_DATABASE_SPREADSHEET.md`) serta `Push to Apps Script.cmd` bila ada perubahan fitur/berkas, dan lakukan validasi menyeluruh sebelum dianggap selesai.
 
 ## 1. Think Before Coding
 

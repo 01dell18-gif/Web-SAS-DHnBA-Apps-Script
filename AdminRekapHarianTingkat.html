@@ -172,6 +172,9 @@
         .status-pill-d { background: #e0f2fe; color: #0369a1; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
         .status-pill-a { background: #fee2e2; color: #b91c1c; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem; }
 
+        .harian-table-card {
+            overflow: hidden;
+        }
         .harian-print-header,
         .harian-print-footer {
             display: none;
@@ -202,48 +205,101 @@
             @page {
                 margin: 10mm;
             }
-            header, footer, nav, .navbar, .admin-navbar, .sidebar, .admin-sidebar, .admin-sidebar-backdrop, .admin-bottom-nav, .sidebar-overlay, .no-print, .recorded-dates-bar, .harian-filter-card {
+            html, body {
+                height: auto !important;
+                min-height: 0 !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            header, footer, nav, .navbar, .admin-navbar, .sidebar, .admin-sidebar, .admin-sidebar-backdrop, .admin-bottom-nav, #adminBottomNav, .sidebar-overlay, .no-print, .recorded-dates-bar, .harian-filter-card {
                 display: none !important;
             }
             .admin-sidebar-layout, .admin-main {
                 display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
                 max-width: 100% !important;
+                overflow: visible !important;
+                animation: none !important;
+                transform: none !important;
+                background: #ffffff !important;
+            }
+            .card, .harian-table-card, .table-responsive {
+                display: block !important;
+                overflow: visible !important;
+                height: auto !important;
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
             .harian-print-header {
                 display: block !important;
                 text-align: center;
                 border-bottom: 2px solid #0f172a;
-                padding-bottom: 8px;
-                margin-bottom: 12px;
-            }
-            .harian-print-footer {
-                display: flex !important;
-                justify-content: flex-end;
-                margin-top: 20px;
-                page-break-inside: avoid;
+                padding-bottom: 6px;
+                margin-bottom: 10px;
             }
             .harian-stats-7 {
                 grid-template-columns: repeat(7, 1fr) !important;
                 gap: 4px !important;
-                margin-bottom: 10px !important;
+                margin-bottom: 8px !important;
             }
             .harian-stat-card {
-                padding: 5px 4px !important;
+                padding: 4px 3px !important;
                 border-radius: 4px !important;
                 box-shadow: none !important;
             }
             .harian-stat-num {
-                font-size: 11pt !important;
+                font-size: 10.5pt !important;
+            }
+            .harian-group-banner {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+                border: 1px solid #bfdbfe !important;
+                border-bottom: none !important;
+                padding: 5px 8px !important;
+                font-size: 8.5pt !important;
             }
             .table {
-                font-size: 8.5pt !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 8.2pt !important;
+                page-break-inside: auto !important;
+            }
+            .table thead {
+                display: table-header-group !important;
+            }
+            .table tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
             .table th, .table td {
                 border: 1px solid #334155 !important;
-                padding: 4px 6px !important;
+                padding: 3.5px 5px !important;
+                vertical-align: middle !important;
+            }
+            .harian-print-footer {
+                display: block !important;
+                text-align: right !important;
+                margin-top: 14px !important;
+                page-break-before: avoid !important;
+                break-before: avoid !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .harian-sign-box {
+                display: inline-block !important;
+                width: 230px;
+                text-align: center;
+                font-size: 9.5pt;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
         }
         </style>
@@ -380,7 +436,7 @@
         </div>
 
         <!-- Tabel Rekap Harian -->
-        <div class="card" style="overflow: hidden;">
+        <div class="card harian-table-card">
             <div class="harian-group-banner" id="harianGroupBanner">
                 TINGKAT : SEMUA &bull; KELAS : SEMUA KELAS
             </div>
@@ -406,9 +462,9 @@
 
         <!-- Footer TTD Cetak A4 -->
         <div class="harian-print-footer">
-            <div style="width: 240px; text-align: center; font-size: 9.5pt;">
+            <div class="harian-sign-box">
                 <div><?= (settings && settings.tempat_cetak) ? settings.tempat_cetak : 'Denpasar' ?>, <span id="printSignDate">-</span></div>
-                <div style="margin-bottom: 52px;">Kepala Sekolah,</div>
+                <div style="margin-bottom: 44px;">Kepala Sekolah,</div>
                 <div style="font-weight: 700;"><?= (settings && settings.kepala_sekolah) ? settings.kepala_sekolah : '-' ?></div>
                 <div style="font-size: 8.5pt;">NIP. <?= (settings && settings.nip_kepala_sekolah) ? settings.nip_kepala_sekolah : '-' ?></div>
             </div>
@@ -418,6 +474,10 @@
 
 <?!= include('Modals'); ?>
 <?!= include('AppJS'); ?>
+
+<script type="text/template" id="serverDataPayload">
+<?!= (typeof serverData !== 'undefined' && serverData) ? JSON.stringify(serverData) : 'null' ?>
+</script>
 
 <script>
 var harianAbsensiList = [];
@@ -535,7 +595,7 @@ function refreshHarianFromDb() {
         .withFailureHandler(function(err) {
             showGlobalToast('Gagal menyegarkan data: ' + (err.message || err), 'danger');
         })
-        .apiGetDHBAData();
+        .apiGetDHBAData(true);
 }
 
 function ingestHarianDataset(absensi, classes, mapels) {

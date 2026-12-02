@@ -1,7 +1,7 @@
 # Sistem Administrasi Ujian (SAS) — Format Resmi A4
 
 **Aplikasi Web Terpadu Daftar Hadir & Berita Acara (DHBA), Rekap Kehadiran Harian per Tingkat, dan Pakta Integritas Ujian (Format A4 PDF, ZIP & Excel `.xlsx`)**  
-**SMK NEGERI FYJ CHANNEL** — Berbasis **Google Apps Script** & **Google Spreadsheet Database Relasional** (`v2.0.1 / Build 75`).
+**SMK NEGERI FYJ CHANNEL** — Berbasis **Google Apps Script** & **Google Spreadsheet Database Relasional** (`v2.0.2 / Build 76`).
 
 ---
 
@@ -23,13 +23,14 @@ Dapat dibuka langsung dari **HP, Tablet, maupun Laptop/PC** melalui link Web App
   - Kelas (`?page=kelas`), Siswa (`?page=siswa`), Guru & Pengawas (`?page=guru`), Mata Pelajaran (`?page=mapel`), dan Impor Massal Excel (`?page=import`).
 - **Rekap dan Laporan**:
   - **Rekap Kehadiran (`?page=rekap-kehadiran`)**: Matriks rekap kehadiran per kelas lintas seluruh mata pelajaran, cetak matriks A4, & ekspor Excel.
-  - **Rekap Kehadiran Harian per Tingkat (`?page=rekap-harian`)**: Pemantauan kehadiran siswa harian lintas kelas dalam tingkat yang sama (`X`, `XI`, `XII`), pill *Tanggal Ujian Terdata*, 5 filter mendatar (*Tanggal, Tingkat, Kelas, Status Tampil, Mata Pelajaran*), 7 kartu statistik berwarna, cetak laporan A4, & ekspor Excel.
+  - **Rekap Kehadiran Harian per Tingkat (`?page=rekap-harian`)**: Pemantauan kehadiran siswa harian lintas kelas dalam tingkat yang sama (`X`, `XI`, `XII`), pill *Tanggal Ujian Terdata*, 5 filter mendatar (*Tanggal, Tingkat, Kelas, Status Tampil, Mata Pelajaran*), 7 kartu statistik berwarna, **Cetak Dokumen A4 (Portrait & Landscape)** dengan TTD rapi pada halaman yang tepat, & ekspor Excel.
   - **Arsip Daftar Hadir dan Berita Acara (`?page=arsip-dhba`)**: Gabungan terpadu *Arsip Daftar Hadir*, *Arsip Berita Acara*, dan *Audit & Rekonsiliasi Dokumen* dengan:
     - Filter jenis arsip (`Semua`, `DH`, `BA`, `Lengkap`, `Belum Lengkap`), tanggal, kelas, dan pencarian kata kunci.
     - **Auto-Refresh 15d** (tarik ulang otomatis data database setiap 15 detik).
     - **Unduh Sekaligus Berupa File ZIP**: Mengemas seluruh dokumen terpilih/terfilter menjadi berkas **PDF A4** lengkap dengan Kop Surat & TTD digital ke dalam 1 file `.zip` (`Daftar_Hadir/*.pdf` & `Berita_Acara/*.pdf`).
+  - **Template Ujian & Redaksi Berita Acara (`?page=template`)**: Editor WYSIWYG redaksi Berita Acara ujian & aktivasi template ujian.
 - **Pakta Integritas & Sistem**:
-  - Arsip Pakta Integritas (`?page=arsip-pakta-integritas`, dilengkapi *Auto-Refresh 15d*), Template Pakta Integritas (`?page=template-pakta-integritas`), Template Berita Acara (`?page=template`), Pengaturan Sistem & Kop Surat (`?page=pengaturan`), Manajemen User RBAC (`?page=users`), dan Profil (`?page=profil`).
+  - Arsip Pakta Integritas (`?page=arsip-pakta-integritas`, dilengkapi *Auto-Refresh 15d*), Template Pakta Integritas (`?page=template-pakta-integritas`), Pengaturan Sistem & Kop Surat (`?page=pengaturan`), Manajemen User RBAC (`?page=users`), dan Profil (`?page=profil`).
 
 ---
 
@@ -47,7 +48,7 @@ Dapat dibuka langsung dari **HP, Tablet, maupun Laptop/PC** melalui link Web App
 
 ## 🗄️ Arsitektur Cloud & Dokumentasi Teknis
 
-- **Performa Cepat**: `CacheService` (termasuk chunked cache gambar Base64 Kop Surat & Logo) + memoization per request + RPC tunggal `apiGetInitialData()` serta API terpadu `apiSaveDHBA()`, `apiGetDHBAData()`, dan `apiGetBulkDocumentsForZip()`.
+- **Performa Cepat & Fleksibel**: `CacheService` (termasuk chunked cache gambar Base64 Kop Surat & Logo), SSR selektif (melewati bundel penuh pada halaman ringan), pemangkasan Base64 berat pada payload daftar ringkas, `AppStore` SWR berdeduplikasi, serta API fleksibel `apiGetDataSlices()` selain `apiGetInitialData()`, `apiSaveDHBA()`, `apiGetDHBAData()`, dan `apiGetBulkDocumentsForZip()`.
 - **Anti-Redirect `/dev`**: Navigasi selalu dipaksa menuju `/exec` dari `web_app_url` atau fallback deployment resmi agar selalu bisa dibuka di perangkat lain.
 - **Basis Data 12 Sheet Google Spreadsheet**: `Pengaturan`, `Kelas`, `Siswa`, `Guru`, `Mapel`, `TemplateUjian`, `Absensi`, `BeritaAcara`, `Users`, `ActivityLogs`, `PaktaIntegritas`, dan `TemplatePaktaIntegritas`.
 - **Dokumen Referensi Proyek**:

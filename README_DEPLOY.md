@@ -1,7 +1,7 @@
 # PANDUAN DEPLOYMENT & DOKUMENTASI LENGKAP SISTEM SAS APPS SCRIPT
 
 Aplikasi Web **Sistem Administrasi Ujian (SAS)** — Generator Terpadu Daftar Hadir & Berita Acara (DHBA), Rekap Harian per Tingkat, & Pakta Integritas Format Resmi A4 (`PDF`, `ZIP` & `Excel .xlsx`)  
-Berbasis **Google Apps Script & Google Spreadsheet Database** (`v2.0.0 / Build 74`)  
+Berbasis **Google Apps Script & Google Spreadsheet Database** (`v2.0.2 / Build 76`)  
 Sekolah: **SMK NEGERI FYJ CHANNEL**
 
 ---
@@ -13,10 +13,10 @@ Sekolah: **SMK NEGERI FYJ CHANNEL**
    - Cache otomatis diinvalidasi setiap kali terjadi mutasi data (tambah, edit, hapus, simpan, atau reset).
 2. **In-Memory Request Memoization (`_requestTableCache` & `_cachedSpreadsheet`)**:
    - Mencegah pembacaan sheet berulang dalam satu siklus eksekusi Google Apps Script.
-3. **Single-Trip RPC Consolidation (`apiGetInitialData`)**:
-   - Mengembalikan data master, template ujian, template pakta integritas, pengaturan (beserta `kop_base64` dan `logo_base64`), dan dokumen dalam 1 kali panggilan server.
+3. **SSR Selektif & API Fleksibel (`apiGetInitialData` & `apiGetDataSlices`)**:
+   - `apiGetInitialData()` menyertakan data master, pengaturan, template, dan ringkasan ringan dokumen (tanpa string Base64 TTD/foto), sementara halaman ringan (`Index`, `Login`, `Preview`, dll.) melewati SSR bundel penuh agar terbuka seketika. `apiGetDataSlices(slices, forceFresh)` memungkinkan client mengambil sebagian tabel tertentu secara fleksibel.
 4. **Polling Cepat *Auto-Refresh 15d* & Unduh ZIP**:
-   - Halaman **Arsip Pakta Integritas** (`apiGetPaktaIntegritasArchives`) dan **Arsip Daftar Hadir & Berita Acara** (`apiGetDHBAData`) langsung menarik baris terbaru dari database setiap **15 detik** tanpa memuat ulang seluruh sheet master, ditambah endpoint `apiGetBulkDocumentsForZip` untuk mengemas PDF A4 massal ke file `.zip`.
+   - Halaman **Arsip Pakta Integritas** (`apiGetPaktaIntegritasArchives`) dan **Arsip Daftar Hadir & Berita Acara** (`apiGetDHBAData`) langsung menarik baris ringkas terbaru dari cache/database setiap **15 detik** tanpa memuat ulang seluruh sheet master, ditambah endpoint `apiGetBulkDocumentsForZip` untuk mengemas PDF A4 massal ke file `.zip`.
 5. **Resolusi URL `/exec` Aman Multi-Akun**:
    - Fungsi `getAppUrl()` di `Code.gs` dan `AppJS.html` selalu memprioritaskan URL **`.../exec`** dan menolak URL **`.../dev`** serta `appsscript.json` menggunakan `"access": "ANYONE_ANONYMOUS"` agar pengguna dan perangkat lain dapat mengakses Web App tanpa login Google.
 
@@ -37,11 +37,11 @@ Sekolah: **SMK NEGERI FYJ CHANNEL**
 | **Master Mapel** (`?page=mapel`) | Tambah / Edit / Hapus Mata Pelajaran | Mengelola kode, nama, dan kelompok mata pelajaran | Sheet `Mapel` |
 | **Impor Excel** (`?page=import`) | Unggah `.xlsx` / `.xls` | Impor massal data siswa/kelas dari file Excel | Sheet `Siswa` & `Kelas` |
 | **Rekap Kehadiran** (`?page=rekap-kehadiran`) | Matriks Kehadiran & Ekspor | Matriks status H/D/I/S/A per siswa per mata pelajaran | Sheet `Absensi` & `Siswa` |
-| **Rekap Harian per Tingkat** (`?page=rekap-harian`) | **Tanggal Ujian Terdata**, Filter 5 Kolom, **Cetak Dokumen (A4)**, **Ekspor Excel** | Pantau siswa tidak hadir (`S, I, D, A`) atau seluruh status lintas kelas dalam tingkat yang sama per hari | Sheet `Absensi`, `Kelas`, & `Mapel` |
+| **Rekap Harian per Tingkat** (`?page=rekap-harian`) | **Tanggal Ujian Terdata**, Filter 5 Kolom, **Orientasi Portrait/Landscape**, **Cetak Dokumen (A4)**, **Ekspor Excel** | Pantau siswa tidak hadir (`S, I, D, A`) atau seluruh status lintas kelas dalam tingkat yang sama per hari & cetak A4 rapi | Sheet `Absensi`, `Kelas`, & `Mapel` |
 | **Arsip Daftar Hadir & Berita Acara** (`?page=arsip-dhba`) | **Auto-Refresh 15d**, Filter Jenis Arsip (`Semua/DH/BA/Lengkap/Belum`), **Unduh Sekaligus File ZIP**, **Ekspor Excel**, **Reset Hapus Semua** | Gabungan Arsip DH, Arsip BA, & Audit Kelengkapan Sesi serta unduh PDF A4 massal dalam format `.zip` | Sheet `Absensi` & `BeritaAcara` |
+| **Template Ujian & Redaksi BA** (`?page=template`) | Editor WYSIWYG Berita Acara | Mengubah redaksi Berita Acara & mengaktifkan template ujian (berada di grup *Rekap dan Laporan*) | Sheet `TemplateUjian` |
 | **Arsip Pakta Admin** (`?page=arsip-pakta-integritas`) | **Auto-Refresh 15d**, **Ekspor Rekap Excel**, **Buka PDF Drive**, **Reset Hapus Semua Arsip** | Mengelola arsip pernyataan Pengawas & Panitia beserta file PDF Google Drive | Sheet `PaktaIntegritas` & Google Drive |
 | **Template Pakta Integritas** (`?page=template-pakta-integritas`) | Editor WYSIWYG Pengawas & Panitia | Mengubah judul, subjudul, pembuka, poin ikrar, penutup, dan placeholder Pakta Integritas | Sheet `TemplatePaktaIntegritas` |
-| **Template Ujian** (`?page=template`) | Editor WYSIWYG Berita Acara | Mengubah redaksi Berita Acara & mengaktifkan template ujian | Sheet `TemplateUjian` |
 | **Pengaturan** (`?page=pengaturan`) | Kop Surat, Logo, Folder Drive, **Link Deploy `/exec` (`web_app_url`)**, **Ganti Database**, **Inisialisasi Ulang Database** | Konfigurasi sekolah, upload aset ke Drive, migrasi Spreadsheet target, dan seeding 12 sheet | Sheet `Pengaturan` & `ScriptProperties` |
 | **User & Profil** (`?page=users`, `?page=profil`) | Kelola Akun & Ganti Profil/Password | Manajemen pengguna (`admin` & `operator`) serta informasi versi aplikasi | Sheet `Users` |
 
@@ -77,7 +77,7 @@ Proyek ini terdiri dari **29 berkas Apps Script** (`Code.gs`, `appsscript.json`,
    - Buka [https://script.google.com/home](https://script.google.com/home) -> klik **Proyek baru** (atau melalui menu **Ekstensi > Apps Script** di Spreadsheet baru).
    - Salin **URL editor Apps Script** di address bar browser (contoh: `https://script.google.com/home/projects/1AbCdEfG.../edit`) atau **Script ID** dari **Setelan Proyek**.
 
-### Langkah 3: Masukkan Seluruh 31 Berkas Kode ke Apps Script Baru
+### Langkah 3: Masukkan Seluruh 29 Berkas Kode ke Apps Script Baru
 
 Pilih salah satu dari 3 metode berikut:
 
@@ -113,7 +113,7 @@ Pilih salah satu dari 3 metode berikut:
 1. Di pojok kanan atas editor Apps Script, klik **Terapkan (Deploy)** > **Penerapan baru (New deployment)**.
 2. Klik ikon roda gigi di samping *Pilih jenis* > pilih **Aplikasi Web (Web App)**.
 3. Atur konfigurasi wajib berikut:
-   - **Deskripsi**: misal `Produksi v2.0.0`
+   - **Deskripsi**: misal `Produksi v2.0.2`
    - **Jalankan sebagai (*Execute as*)**: **Saya (*Me*)** *(wajib agar seluruh pengawas/siswa publik dapat membaca & menyimpan dokumen lewat izin pemilik)*
    - **Yang memiliki akses (*Who has access*)**: **Siapa saja (*Anyone*)**
 4. Klik **Terapkan (Deploy)**, lalu salin **URL Aplikasi Web** yang berakhiran **`/exec`**:

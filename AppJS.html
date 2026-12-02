@@ -255,10 +255,26 @@ function openAdminPortal() {
 }
 window.openAdminPortal = openAdminPortal;
 
-// Universal High-Speed State Container with Stale-While-Revalidate Caching
+// Universal High-Speed State Container with Stale-While-Revalidate Caching & Slice API
 window.AppStore = {
   data: null,
   isLoaded: false,
+  _subscribers: [],
+  _inFlightCallbacks: [],
+  _isFetching: false,
+  _hydratedFromSSR: false,
+
+  subscribe: function(fn) {
+    if (typeof fn === 'function' && this._subscribers.indexOf(fn) === -1) {
+      this._subscribers.push(fn);
+    }
+  },
+
+  _notifySubscribers: function(payload) {
+    for (var i = 0; i < this._subscribers.length; i++) {
+      try { this._subscribers[i](payload); } catch (eSub) {}
+    }
+  },
 
   loadInitialData: function(callback, forceRefresh) {
     var self = this;
@@ -269,7 +285,7 @@ window.AppStore = {
       return;
     }
 
-    // B. Check pre-rendered serverData from DOM
+    // B. Check pre-rendered serverData from DOM (0ms instant hydration)
     if (!forceRefresh) {
       try {
         var elPayload = document.getElementById('serverDataPayload') ||
@@ -284,12 +300,12 @@ window.AppStore = {
           if (parsed && typeof parsed === 'object' && parsed.classes && parsed.classes.length > 0) {
             self.data = parsed;
             self.isLoaded = true;
+            self._hydratedFromSSR = true;
             try {
               sessionStorage.setItem('sas_cache_bundle', JSON.stringify(parsed));
               sessionStorage.setItem('sas_cache_time', String(Date.now()));
             } catch (eStore) {}
             if (typeof callback === 'function') callback(self.data);
-            setTimeout(function() { self.fetchFromServer(null, true); }, 1000);
             return;
           }
         }
@@ -301,13 +317,16 @@ window.AppStore = {
       try {
         var rawCache = sessionStorage.getItem('sas_cache_bundle');
         var cacheTime = parseInt(sessionStorage.getItem('sas_cache_time') || '0', 10);
-        if (rawCache && (Date.now() - cacheTime < 600000)) {
+        var ageMs = Date.now() - cacheTime;
+        if (rawCache && ageMs < 600000) {
           var cached = JSON.parse(rawCache);
           if (cached && cached.classes && cached.classes.length > 0) {
             self.data = cached;
             self.isLoaded = true;
             if (typeof callback === 'function') callback(self.data);
-            setTimeout(function() { self.fetchFromServer(null, true); }, 500);
+            if (ageMs > 45000) {
+              setTimeout(function() { self.fetchFromServer(null, true); }, 500);
+            }
             return;
           }
         }
@@ -322,8 +341,16 @@ window.AppStore = {
     var self = this;
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
 
+    if (!isBackground && typeof callback === 'function') {
+      self._inFlightCallbacks.push(callback);
+    }
+    if (self._isFetching) return;
+    self._isFetching = true;
+
     google.script.run
       .withSuccessHandler(function(res) {
+        self._isFetching = false;
+        var cbs = self._inFlightCallbacks.splice(0, self._inFlightCallbacks.length);
         if (res && res.success !== false) {
           self.data = res;
           self.isLoaded = true;
@@ -331,12 +358,15 @@ window.AppStore = {
             sessionStorage.setItem('sas_cache_bundle', JSON.stringify(res));
             sessionStorage.setItem('sas_cache_time', String(Date.now()));
           } catch (eSave) {}
-          if (!isBackground && typeof callback === 'function') {
-            callback(res);
+          for (var i = 0; i < cbs.length; i++) {
+            try { cbs[i](res); } catch (eCb) {}
           }
+          self._notifySubscribers(res);
         }
       })
       .withFailureHandler(function(err) {
+        self._isFetching = false;
+        self._inFlightCallbacks = [];
         if (!isBackground) {
           if (typeof showGlobalToast === 'function') {
             showGlobalToast('Gagal memuat data master: ' + (err.message || err), 'danger');
@@ -346,9 +376,39 @@ window.AppStore = {
       .apiGetInitialData();
   },
 
+  fetchSlices: function(slices, callback, forceFresh) {
+    var self = this;
+    if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success !== false) {
+          if (!self.data) self.data = {};
+          for (var k in res) {
+            if (res.hasOwnProperty(k) && k !== 'success') {
+              self.data[k] = res[k];
+            }
+          }
+          self.isLoaded = true;
+          try {
+            sessionStorage.setItem('sas_cache_bundle', JSON.stringify(self.data));
+            sessionStorage.setItem('sas_cache_time', String(Date.now()));
+          } catch (eSave) {}
+          if (typeof callback === 'function') callback(res, self.data);
+          self._notifySubscribers(self.data);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (typeof showGlobalToast === 'function') {
+          showGlobalToast('Gagal menyinkronkan data: ' + (err.message || err), 'danger');
+        }
+      })
+      .apiGetDataSlices(slices || [], !!forceFresh);
+  },
+
   clearClientCache: function() {
     this.data = null;
     this.isLoaded = false;
+    this._hydratedFromSSR = false;
     try {
       sessionStorage.removeItem('sas_cache_bundle');
       sessionStorage.removeItem('sas_cache_time');

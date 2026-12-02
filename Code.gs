@@ -26,16 +26,15 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v2.0.1',
-  build: 'Build 75',
+  version: 'v2.0.2',
+  build: 'Build 76',
   releaseDate: '2 Desember 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
-    'Perbaikan dropdown Waktu Mulai - Selesai pada DHBA agar mengambang bebas di atas kartu dan tidak terpotong.',
-    'Penghapusan underline nama guru/pejabat di seluruh tanda tangan A4 serta optimasi cetak 1/2 halaman Daftar Hadir & halaman 2 Berita Acara.',
-    'Normalisasi status kehadiran ("Hadir", "Sakit", "Izin", "Dispensasi", "Tidak Hadir") di Rekap Kehadiran Harian per Tingkat dan Arsip ZIP, serta opsi cetak Portrait/Landscape.',
-    'Pemindahan menu Template Ujian & Redaksi Berita Acara ke grup Rekap dan Laporan serta sinkronisasi cache server real-time.'
+    'Perbaikan total layout cetak (Portrait & Landscape) pada Rekap Kehadiran Harian per Tingkat agar blok TTD tidak pernah terpotong atau melompat ke halaman lain.',
+    'Optimasi kecepatan SSR & bundle data awal (melewati SSR penuh di halaman ringan dan memangkas string Base64 TTD/foto pada daftar ringkas).',
+    'Penambahan API fleksibel apiGetDataSlices() serta peningkatan AppStore SWR (deduplikasi request, subscriber sync, dan pembaruan selektif).'
   ]
 };
 
@@ -317,14 +316,17 @@ function renderTemplate(filename) {
     template.settingsSheetUrl = '';
   }
   
-  // Attach initial data directly to template for instant client-side rendering
+  // Attach initial data directly to template for instant client-side rendering (skip on lightweight pages)
   try {
+    var skipInitialSsrPages = ['Index', 'Login', 'AdminImport', 'AdminProfil', 'Preview', 'AdminArsipPaktaIntegritas'];
     if (filename === 'AdminPengaturan') {
       // AdminPengaturan requires 100% fresh settings directly from the sheet
       invalidateCaches();
       template.settings = getSettingsMap();
       template.schoolSettings = template.settings;
       template.serverData = { success: true, settings: template.settings };
+    } else if (skipInitialSsrPages.indexOf(filename) !== -1) {
+      template.serverData = null;
     } else {
       template.serverData = apiGetInitialData();
     }
@@ -1695,8 +1697,90 @@ function getSettingsMap() {
 }
 
 /**
- * Single-Trip RPC: Load Entire Initial Master Data (<1s)
+ * Single-Trip RPC & Light Record Helpers (<1s)
  */
+function toLightAbsensiRecord(a) {
+  return {
+    id: a.id,
+    nama_ujian: a.nama_ujian || '',
+    tahun_ajaran: a.tahun_ajaran || '',
+    semester: a.semester || '',
+    class_id: a.class_id || '',
+    nama_kelas: a.nama_kelas || '',
+    tingkat: a.tingkat || '',
+    mata_pelajaran: a.mata_pelajaran || '',
+    sesi: a.sesi || '1',
+    ruang: a.ruang || '',
+    tanggal_ujian: a.tanggal_ujian || '',
+    jam_mulai: a.jam_mulai || '',
+    jam_selesai: a.jam_selesai || '',
+    peserta_hadir: a.peserta_hadir || 0,
+    peserta_dispensasi: a.peserta_dispensasi || 0,
+    peserta_izin: a.peserta_izin || 0,
+    peserta_sakit: a.peserta_sakit || 0,
+    peserta_tidak_hadir: a.peserta_tidak_hadir || 0,
+    total_peserta: a.total_peserta || 0,
+    nama_pengawas_1: a.nama_pengawas_1 || '',
+    nip_pengawas_1: a.nip_pengawas_1 || '',
+    nama_pengawas_2: a.nama_pengawas_2 || '',
+    nip_pengawas_2: a.nip_pengawas_2 || '',
+    signature_mode: a.signature_mode || 'digital',
+    ttd_pengawas_1: '',
+    ttd_pengawas_2: '',
+    has_ttd_1: !!a.ttd_pengawas_1,
+    has_ttd_2: !!a.ttd_pengawas_2,
+    data_siswa: a.data_siswa || '',
+    created_at: a.created_at || ''
+  };
+}
+
+function toLightBeritaAcaraRecord(b) {
+  var photoCount = 0;
+  if (b.foto_dokumentasi && b.foto_dokumentasi !== '[]') {
+    try {
+      var parsedPhotos = typeof b.foto_dokumentasi === 'string' ? JSON.parse(b.foto_dokumentasi) : b.foto_dokumentasi;
+      if (Array.isArray(parsedPhotos)) {
+        for (var p = 0; p < parsedPhotos.length; p++) {
+          if (parsedPhotos[p]) photoCount++;
+        }
+      }
+    } catch (ePhoto) {}
+  }
+  return {
+    id: b.id,
+    template_id: b.template_id || '',
+    nama_ujian: b.nama_ujian || '',
+    tahun_ajaran: b.tahun_ajaran || '',
+    semester: b.semester || '',
+    class_id: b.class_id || '',
+    nama_kelas: b.nama_kelas || '',
+    tingkat: b.tingkat || '',
+    mata_pelajaran: b.mata_pelajaran || '',
+    tanggal_ujian: b.tanggal_ujian || '',
+    jam_mulai: b.jam_mulai || '',
+    jam_selesai: b.jam_selesai || '',
+    ruang: b.ruang || '',
+    peserta_seharusnya: b.peserta_seharusnya || 0,
+    peserta_hadir: b.peserta_hadir || 0,
+    peserta_tidak_hadir: b.peserta_tidak_hadir || 0,
+    blangko_berita_acara: b.blangko_berita_acara || 1,
+    blangko_daftar_hadir: b.blangko_daftar_hadir || 1,
+    catatan_pelaksanaan: b.catatan_pelaksanaan || '',
+    nama_pengawas_1: b.nama_pengawas_1 || '',
+    nip_pengawas_1: b.nip_pengawas_1 || '',
+    nama_pengawas_2: b.nama_pengawas_2 || '',
+    nip_pengawas_2: b.nip_pengawas_2 || '',
+    signature_mode: b.signature_mode || 'digital',
+    ttd_pengawas_1: '',
+    ttd_pengawas_2: '',
+    has_ttd_1: !!b.ttd_pengawas_1,
+    has_ttd_2: !!b.ttd_pengawas_2,
+    has_photos: photoCount > 0,
+    photo_count: photoCount,
+    created_at: b.created_at || ''
+  };
+}
+
 function apiGetInitialData() {
   try {
     // 1. Check ScriptCache for the assembled bundle (<10ms)
@@ -1822,75 +1906,8 @@ function apiGetInitialData() {
       };
     });
 
-    // Strip heavy student data from list bundle while preserving signatures & headers
-    var safeAbsensi = (absensi || []).map(function(a) {
-      return {
-        id: a.id,
-        nama_ujian: a.nama_ujian || '',
-        tahun_ajaran: a.tahun_ajaran || '',
-        semester: a.semester || '',
-        class_id: a.class_id || '',
-        nama_kelas: a.nama_kelas || '',
-        tingkat: a.tingkat || '',
-        mata_pelajaran: a.mata_pelajaran || '',
-        sesi: a.sesi || '1',
-        ruang: a.ruang || '',
-        tanggal_ujian: a.tanggal_ujian || '',
-        jam_mulai: a.jam_mulai || '',
-        jam_selesai: a.jam_selesai || '',
-        peserta_hadir: a.peserta_hadir || 0,
-        peserta_dispensasi: a.peserta_dispensasi || 0,
-        peserta_izin: a.peserta_izin || 0,
-        peserta_sakit: a.peserta_sakit || 0,
-        peserta_tidak_hadir: a.peserta_tidak_hadir || 0,
-        total_peserta: a.total_peserta || 0,
-        nama_pengawas_1: a.nama_pengawas_1 || '',
-        nip_pengawas_1: a.nip_pengawas_1 || '',
-        nama_pengawas_2: a.nama_pengawas_2 || '',
-        nip_pengawas_2: a.nip_pengawas_2 || '',
-        signature_mode: a.signature_mode || 'digital',
-        ttd_pengawas_1: a.ttd_pengawas_1 || '',
-        ttd_pengawas_2: a.ttd_pengawas_2 || '',
-        has_ttd_1: !!a.ttd_pengawas_1,
-        has_ttd_2: !!a.ttd_pengawas_2,
-        data_siswa: a.data_siswa || '',
-        created_at: a.created_at || ''
-      };
-    });
-
-    // Strip heavy photo base64 strings from general list bundle
-    var safeBeritaAcara = (beritaAcara || []).map(function(b) {
-      return {
-        id: b.id,
-        template_id: b.template_id || '',
-        nama_ujian: b.nama_ujian || '',
-        tahun_ajaran: b.tahun_ajaran || '',
-        semester: b.semester || '',
-        class_id: b.class_id || '',
-        nama_kelas: b.nama_kelas || '',
-        tingkat: b.tingkat || '',
-        mata_pelajaran: b.mata_pelajaran || '',
-        tanggal_ujian: b.tanggal_ujian || '',
-        jam_mulai: b.jam_mulai || '',
-        jam_selesai: b.jam_selesai || '',
-        ruang: b.ruang || '',
-        peserta_seharusnya: b.peserta_seharusnya || 0,
-        peserta_hadir: b.peserta_hadir || 0,
-        peserta_tidak_hadir: b.peserta_tidak_hadir || 0,
-        blangko_berita_acara: b.blangko_berita_acara || 1,
-        blangko_daftar_hadir: b.blangko_daftar_hadir || 1,
-        catatan_pelaksanaan: b.catatan_pelaksanaan || '',
-        nama_pengawas_1: b.nama_pengawas_1 || '',
-        nip_pengawas_1: b.nip_pengawas_1 || '',
-        nama_pengawas_2: b.nama_pengawas_2 || '',
-        nip_pengawas_2: b.nip_pengawas_2 || '',
-        signature_mode: b.signature_mode || 'digital',
-        ttd_pengawas_1: b.ttd_pengawas_1 || '',
-        ttd_pengawas_2: b.ttd_pengawas_2 || '',
-        has_photos: !!(b.foto_dokumentasi && b.foto_dokumentasi !== '[]'),
-        created_at: b.created_at || ''
-      };
-    });
+    var safeAbsensi = (absensi || []).map(toLightAbsensiRecord);
+    var safeBeritaAcara = (beritaAcara || []).map(toLightBeritaAcaraRecord);
 
     var safeLogs = (Array.isArray(logs) ? logs : []).slice(-20);
 
@@ -2171,32 +2188,95 @@ function apiDeleteDHBAPair(absensiId, baId) {
   }
 }
 
-function apiGetDHBAData() {
+function apiGetDHBAData(forceFresh) {
   try {
-    try {
-      CacheService.getScriptCache().removeAll([
-        'sas_tbl_' + SHEET_NAMES.ABSENSI,
-        'sas_tbl_' + SHEET_NAMES.BERITA_ACARA,
-        'sas_tbl_' + SHEET_NAMES.CLASSES
-      ]);
-    } catch (eCache) {}
+    if (forceFresh === true) {
+      try {
+        CacheService.getScriptCache().removeAll([
+          'sas_tbl_' + SHEET_NAMES.ABSENSI,
+          'sas_tbl_' + SHEET_NAMES.BERITA_ACARA,
+          'sas_tbl_' + SHEET_NAMES.CLASSES
+        ]);
+      } catch (eCache) {}
+    }
     delete _requestTableCache[SHEET_NAMES.ABSENSI];
     delete _requestTableCache[SHEET_NAMES.BERITA_ACARA];
     delete _requestTableCache[SHEET_NAMES.CLASSES];
-    delete _requestTableCache[SHEET_NAMES.STUDENTS];
-    var absensi = readTable(SHEET_NAMES.ABSENSI) || [];
-    var beritaAcara = readTable(SHEET_NAMES.BERITA_ACARA) || [];
+    var absensi = (readTable(SHEET_NAMES.ABSENSI) || []).map(toLightAbsensiRecord);
+    var beritaAcara = (readTable(SHEET_NAMES.BERITA_ACARA) || []).map(toLightBeritaAcaraRecord);
     var classes = readTable(SHEET_NAMES.CLASSES) || [];
-    var students = readTable(SHEET_NAMES.STUDENTS) || [];
     return {
       success: true,
       absensi: absensi,
       berita_acara: beritaAcara,
-      classes: classes,
-      students: students
+      classes: classes
     };
   } catch (err) {
-    return { success: false, message: err.message, absensi: [], berita_acara: [], classes: [], students: [] };
+    return { success: false, message: err.message, absensi: [], berita_acara: [], classes: [] };
+  }
+}
+
+function apiGetDataSlices(slices, forceFresh) {
+  try {
+    var list = Array.isArray(slices) ? slices : [String(slices || '')];
+    var sliceSheetMap = {
+      classes: SHEET_NAMES.CLASSES,
+      students: SHEET_NAMES.STUDENTS,
+      teachers: SHEET_NAMES.TEACHERS,
+      mapels: SHEET_NAMES.MAPELS,
+      templates: SHEET_NAMES.TEMPLATES,
+      template_pakta: SHEET_NAMES.TEMPLATE_PAKTA,
+      absensi: SHEET_NAMES.ABSENSI,
+      berita_acara: SHEET_NAMES.BERITA_ACARA,
+      logs: SHEET_NAMES.LOGS,
+      users: SHEET_NAMES.USERS
+    };
+
+    if (forceFresh === true) {
+      var cacheKeys = [];
+      list.forEach(function(k) {
+        if (k === 'settings') cacheKeys.push('sas_settings_map');
+        else if (sliceSheetMap[k]) cacheKeys.push('sas_tbl_' + sliceSheetMap[k]);
+      });
+      if (cacheKeys.length > 0) {
+        try { CacheService.getScriptCache().removeAll(cacheKeys); } catch (eC) {}
+      }
+      _cachedSettingsMap = null;
+    }
+
+    var res = { success: true };
+    list.forEach(function(k) {
+      if (k === 'settings') {
+        res.settings = getSettingsMap();
+      } else if (k === 'absensi') {
+        delete _requestTableCache[SHEET_NAMES.ABSENSI];
+        res.absensi = (readTable(SHEET_NAMES.ABSENSI) || []).map(toLightAbsensiRecord);
+      } else if (k === 'berita_acara') {
+        delete _requestTableCache[SHEET_NAMES.BERITA_ACARA];
+        res.berita_acara = (readTable(SHEET_NAMES.BERITA_ACARA) || []).map(toLightBeritaAcaraRecord);
+      } else if (k === 'logs') {
+        delete _requestTableCache[SHEET_NAMES.LOGS];
+        res.logs = (readTable(SHEET_NAMES.LOGS) || []).slice(-20);
+      } else if (k === 'users') {
+        delete _requestTableCache[SHEET_NAMES.USERS];
+        res.users = (readTable(SHEET_NAMES.USERS) || []).map(function(u) {
+          return {
+            id: u.id,
+            username: u.username,
+            nama_lengkap: u.nama_lengkap || u.nama || '',
+            role: u.role,
+            password_plain: u.password_plain || u.password || '',
+            foto: u.foto || null
+          };
+        });
+      } else if (sliceSheetMap[k]) {
+        delete _requestTableCache[sliceSheetMap[k]];
+        res[k] = readTable(sliceSheetMap[k]) || [];
+      }
+    });
+    return res;
+  } catch (err) {
+    return { success: false, message: 'Gagal memuat potongan data: ' + err.message };
   }
 }
 

@@ -275,6 +275,10 @@
 <?!= include('Modals'); ?>
 <?!= include('AppJS'); ?>
 
+<script type="text/template" id="serverDataPayload">
+<?!= (typeof serverData !== 'undefined' && serverData) ? JSON.stringify(serverData) : 'null' ?>
+</script>
+
 <script>
 var rawAbsensiList = [];
 var rawBeritaAcaraList = [];
@@ -348,7 +352,7 @@ function refreshDHBAFromDb(showToastOnDone) {
         .withFailureHandler(function() {
             isDHBARefreshing = false;
         })
-        .apiGetDHBAData();
+        .apiGetDHBAData(!!showToastOnDone);
 }
 
 function populateClassFilter(classes) {
@@ -515,11 +519,17 @@ function renderDHBATable() {
             : '<span class="badge" style="background:#fee2e2; color:#b91c1c;"><i class="bi bi-x-circle"></i> Tidak Ada</span>';
 
         var photoCount = 0;
-        if (s.ba && s.ba.foto_dokumentasi) {
-            try {
-                var arr = typeof s.ba.foto_dokumentasi === 'string' ? JSON.parse(s.ba.foto_dokumentasi) : s.ba.foto_dokumentasi;
-                if (Array.isArray(arr)) photoCount = arr.filter(Boolean).length;
-            } catch (e) {}
+        if (s.ba) {
+            if (typeof s.ba.photo_count === 'number') {
+                photoCount = s.ba.photo_count;
+            } else if (s.ba.foto_dokumentasi) {
+                try {
+                    var arr = typeof s.ba.foto_dokumentasi === 'string' ? JSON.parse(s.ba.foto_dokumentasi) : s.ba.foto_dokumentasi;
+                    if (Array.isArray(arr)) photoCount = arr.filter(Boolean).length;
+                } catch (e) {}
+            } else if (s.ba.has_photos) {
+                photoCount = 1;
+            }
         }
         var baCell = s.ba
             ? '<span class="badge" style="background:#dcfce7; color:#15803d;"><i class="bi bi-check-circle"></i> Ada (Foto: ' + photoCount + ')</span>'

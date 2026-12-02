@@ -76,3 +76,18 @@
   - `apiGetDHBAData()` kini membersihkan `ScriptCache` tabel `Absensi`, `BeritaAcara`, dan `Kelas` agar data yang tampil selalu sinkron dengan sheet Google Spreadsheet.
 - **Struktur Menu Sidebar ([`Sidebar.html`](Sidebar.html))**:
   - Memindahkan menu **Template Ujian & Redaksi Berita Acara** (`?page=template`) ke grup **Rekap dan Laporan**.
+
+---
+
+## 4. Ringkasan Update (`v2.0.2 / Build 76` — 2 Desember 2026)
+
+- **Cetak A4 & TTD Rekap Kehadiran Harian per Tingkat ([`AdminRekapHarianTingkat.html`](AdminRekapHarianTingkat.html))**:
+  - Mereset `min-height: 0`, `overflow: visible`, dan menonaktifkan animasi transform saat `@media print` agar tinggi halaman fleksibel baik Portrait maupun Landscape.
+  - Mengubah `.harian-print-footer` menjadi `display: block; text-align: right;` dengan `.harian-sign-box { display: inline-block; page-break-inside: avoid; }` agar TTD Kepala Sekolah tidak pernah terdorong ke halaman baru secara yatim maupun terpotong di batas halaman.
+  - Menambahkan `<script type="text/template" id="serverDataPayload">` dan `apiGetDHBAData(true)` saat klik tombol Refresh manual.
+- **Pengambilan Data Cepat & Fleksibel ([`Code.gs`](Code.gs), [`AppJS.html`](AppJS.html), [`AdminArsipDHBA.html`](AdminArsipDHBA.html))**:
+  - `renderTemplate()` melewati `apiGetInitialData()` pada halaman ringan (`Index`, `Login`, `AdminImport`, `AdminProfil`, `Preview`, `AdminArsipPaktaIntegritas`).
+  - `apiGetInitialData()` dan `apiGetDHBAData(forceFresh)` memakai helper `toLightAbsensiRecord()` & `toLightBeritaAcaraRecord()` untuk memangkas string Base64 TTD/foto pada payload ringkas sambil mempertahankan `photo_count` dan `has_ttd_1/2`.
+  - Menambahkan `apiGetDataSlices(slices, forceFresh)` di `Code.gs` + `window.AppStore.fetchSlices()` / `subscribe()` + deduplikasi in-flight request di `AppJS.html`, serta menyinkronkan `<script id="serverDataPayload">` di `AdminArsipDHBA.html`.
+- **Keselarasan Dokumentasi & Skrip ([`Push to Apps Script.cmd`](Push%20to%20Apps%20Script.cmd), [`README.md`](README.md), [`README_DEPLOY.md`](README_DEPLOY.md), [`SKEMA_DATABASE_SPREADSHEET.md`](SKEMA_DATABASE_SPREADSHEET.md))**:
+  - Menambahkan pengecekan otomatis `ANYONE_ANONYMOUS` & instruksi deploy terbaru di `Push to Apps Script.cmd`, serta menyelaraskan seluruh file `.md` ke `v2.0.2 / Build 76`.

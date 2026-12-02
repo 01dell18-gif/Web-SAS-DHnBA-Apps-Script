@@ -1,6 +1,6 @@
 # SKEMA BASIS DATA GOOGLE SPREADSHEET (DATABASE SAS)
 
-Dokumentasi struktur **12 Sheet / Tabel Relasional** di Google Sheets untuk aplikasi **Sistem Administrasi Ujian (SAS)** — **SMK NEGERI FYJ CHANNEL** (`v2.0.0 / Build 74`).
+Dokumentasi struktur **12 Sheet / Tabel Relasional** di Google Sheets untuk aplikasi **Sistem Administrasi Ujian (SAS)** — **SMK NEGERI FYJ CHANNEL** (`v2.0.2 / Build 76`).
 
 **Target Spreadsheet Bawaan (`TARGET_SPREADSHEET_ID` di `Code.gs`):**
 - **URL**: `https://docs.google.com/spreadsheets/d/1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y/edit`
@@ -19,7 +19,7 @@ Google Spreadsheet difungsikan sebagai basis data relasional serverless:
 - **Lapis Akses Cepat & Caching**:
   - `CacheService.getScriptCache()` (termasuk *chunked caching* `getLargeScriptCacheJson` / `putLargeScriptCacheJson` untuk payload > 90 KB seperti `sas_initial_data_bundle`, `sas_kop_base64`, dan `sas_logo_base64`).
   - `_requestTableCache` untuk memoization bacaan tabel per request.
-  - `apiGetInitialData()` menyatukan pembacaan data utama aplikasi dalam 1 kali panggilan server, sedangkan `apiGetDHBAData()`, `apiGetBulkDocumentsForZip()`, dan `apiGetPaktaIntegritasArchives()` membaca langsung dari Spreadsheet untuk mendukung *Auto-Refresh 15d*, **Rekap Harian per Tingkat**, dan **Unduh Massal ZIP**.
+  - `apiGetInitialData()` menyatukan pembacaan data utama aplikasi dalam 1 kali panggilan server (dengan format ringan tanpa Base64 TTD/foto), `apiGetDataSlices(slices, forceFresh)` menyediakan pengambilan tabel selektif/fleksibel, sedangkan `apiGetDHBAData(forceFresh)`, `apiGetBulkDocumentsForZip()`, dan `apiGetPaktaIntegritasArchives()` mendukung *Auto-Refresh 15d*, **Rekap Harian per Tingkat**, dan **Unduh Massal ZIP**.
   - Penyimpanan terpadu **DHBA** melalui `apiSaveDHBA(payload)` menulis secara sinkron ke sheet `Absensi` dan `BeritaAcara` sekaligus.
 
 ```mermaid
