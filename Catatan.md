@@ -1,0 +1,63 @@
+# CATATAN PENTING ARSITEKTUR & KONFIGURASI SISTEM (WAJIB BACA)
+
+> [!CAUTION]
+> **WAJIB DIBACA TERLEBIH DAHULU** sebelum melakukan pembaruan, penambahan fitur, atau deploy ulang aplikasi Web SAS SMK NEGERI FYJ CHANNEL.
+> Semua pengaturan di bawah ini adalah penentu konektivitas lintas perangkat, akses publik tanpa login Google, ekspor PDF/ZIP, dan stabilitas database.
+
+---
+
+## 1. Aturan Wajib yang TIDAK BOLEH DIUBAH (Critical Non-Negotiables)
+
+1. **Akses Publik Anonim di [`appsscript.json`](appsscript.json)**
+   - Pastikan selalu:
+     ```json
+     "webapp": {
+       "executeAs": "USER_DEPLOYING",
+       "access": "ANYONE_ANONYMOUS"
+     }
+     ```
+   - **Dilarang keras** mengubah ke `ANYONE` atau `DOMAIN`, karena akan memaksa perangkat lain login Google atau menampilkan halaman *"Anda perlu akses"*.
+   - **URL Deploy Resmi (`/exec`)**:
+     `https://script.google.com/macros/s/AKfycbw7URzke66K83oF5aqxu0qsj5Vb8V4wt_eWe7Knw54zs-jV4hkzsrvKi3WO-3-9_S5SnQ/exec`
+
+2. **Resolusi URL `/exec` & Anti-Redirect ke `/dev`**
+   - `getAppUrl()` di [`Code.gs`](Code.gs) dan [`AppJS.html`](AppJS.html) / [`StyleCSS.html`](StyleCSS.html) memprioritaskan `settings.web_app_url` -> `DEFAULT_WEB_APP_URL` -> menolak URL berakhiran `/dev`.
+   - **Jangan** memanggil `ScriptApp.getService().getUrl()` langsung untuk navigasi klien tanpa melewati guard anti-`/dev`, karena pada container editor Apps Script URL `@HEAD` akan mengarah ke `/dev` yang tidak bisa diakses pengguna lain.
+
+3. **Spreadsheet Database Relasional (`TARGET_SPREADSHEET_ID`)**
+   - ID Spreadsheet Default di [`Code.gs`](Code.gs): `1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y` (atau override dinamis via `CUSTOM_SPREADSHEET_ID` di `PropertiesService`).
+   - Tetap mempertahankan **12 Sheet**: `Pengaturan`, `Kelas`, `Siswa`, `Guru`, `Mapel`, `TemplateUjian`, `Absensi`, `BeritaAcara`, `Users`, `ActivityLogs`, `PaktaIntegritas`, `TemplatePaktaIntegritas`.
+   - Data terpadu **DHBA** (`apiSaveDHBA`) tetap menulis secara atomik ke `Absensi` dan `BeritaAcara` agar seluruh arsip lama, `RekapKehadiran`, `AdminRekapHarianTingkat`, dan `Preview` tetap kompatibel 100%.
+
+4. **Rendering PDF A4, Kop Surat, & Unduh Massal ZIP**
+   - Gambar Kop Surat dari Google Drive tidak boleh dirender mentah lewat URL eksternal ke `html2canvas` tanpa resolusi Base64 (`apiGetKopBase64`) + konversi ke `<canvas>` 2x, karena akan terkena *CORS tainting* (kop hilang di PDF).
+   - Pada `html2pdf()`, container clone wajib diposisikan `(top: 0, left: 0)` saat `.toContainer()` agar PDF tidak kosong/terpotong.
+   - Halaman [`AdminArsipDHBA.html`](AdminArsipDHBA.html) bergantung pada `jszip.min.js` + `html2pdf.bundle.min.js` + endpoint `apiGetBulkDocumentsForZip(items)`.
+
+5. **Guard Autentikasi Halaman Admin (`StyleCSS.html` & `Sidebar.html`)**
+   - Setiap rute halaman admin baru **WAJIB** didaftarkan di `authPages` pada [`StyleCSS.html`](StyleCSS.html), `routeMap` di [`Code.gs`](Code.gs), dan grup menu [`Sidebar.html`](Sidebar.html).
+
+6. **Caching Server & Auto-Invalidasi (`CacheService`)**
+   - Setiap fungsi mutasi di `Code.gs` (`save`, `delete`, `reset`, `update`) wajib memanggil `invalidateCaches()` atau `invalidateLogsCache()` agar **Auto-Refresh 15d** di [`AdminArsipDHBA.html`](AdminArsipDHBA.html) dan [`AdminArsipPaktaIntegritas.html`](AdminArsipPaktaIntegritas.html) selalu menarik data terbaru.
+
+7. **Pengaturan Push `.claspignore` & Multi-Deployment (`scratch/redeploy_all.js`)**
+   - File `.claspignore` memastikan hanya `Code.gs`, `appsscript.json`, dan seluruh berkas `.html` (saat ini **29 berkas Apps Script**: `Code.gs`, `appsscript.json`, dan `27` file `.html`) yang ter-push. Skrip utilitas lokal berada di `scratch/` dan dokumentasi di `.md`.
+   - Setelah `npx @google/clasp push --force` dan `npx @google/clasp version <desc>`, selalu perbarui deployment aktif menggunakan [`scratch/redeploy_all.js`](scratch/redeploy_all.js) ke nomor versi terbaru.
+
+---
+
+## 2. Riwayat & Ringkasan Update Terakhir (`v2.0.0 / Build 74` — 2 Desember 2026)
+
+- **Penggabungan Form DHBA ([`DHBA.html`](DHBA.html), `?page=dhba`)**:
+  - Menggabungkan menu *Daftar Hadir* dan *Berita Acara* menjadi 1 menu **Daftar Hadir & Berita Acara (DHBA)** dengan input satu kali via `apiSaveDHBA(payload)`.
+  - Menambahkan tombol switcher pratinjau A4 (**Daftar Hadir** 1 halaman & **Berita Acara** 2 halaman) dan dukungan cetak langsung sesuai tab pratinjau aktif.
+  - Kolom **Waktu Mulai - Selesai** mendukung ketik manual **sekaligus dropdown daftar waktu format 24 jam (`06:30`–`17:30`)**.
+- **Penggabungan Arsip Admin ([`AdminArsipDHBA.html`](AdminArsipDHBA.html), `?page=arsip-dhba`)**:
+  - Menggabungkan *Arsip Daftar Hadir*, *Arsip Berita Acara*, dan *Audit & Rekonsiliasi Dokumen* menjadi 1 menu **Arsip Daftar Hadir dan Berita Acara** pada grup *Rekap dan Laporan*.
+  - Dilengkapi filter jenis arsip (`Semua Arsip`, `DH`, `BA`, `Lengkap`, `Belum Lengkap`), **Auto-Refresh 15d** (`apiGetDHBAData`), serta fitur **Unduh Sekaligus Berupa File ZIP** berisi PDF A4 lengkap dengan Kop Surat & tanda tangan digital.
+- **Menu Baru ([`AdminRekapHarianTingkat.html`](AdminRekapHarianTingkat.html), `?page=rekap-harian`)**:
+  - Ditambahkan pada grup *Rekap dan Laporan* dengan nama **Rekap Kehadiran Harian per Tingkat**.
+  - Menampilkan pill *Tanggal Ujian Terdata*, filter 5 kolom (*Tanggal Ujian, Tingkat Kelas, Kelas, Status Tampil, Mata Pelajaran*), 7 kartu statistik, tabel terkelompok per tingkat & kelas, Cetak Dokumen A4, dan Ekspor Excel.
+- **Pembersihan File Lama**:
+  - Menghapus `Absensi.html`, `BeritaAcara.html`, `AdminArsipAbsensi.html`, `AdminArsipBeritaAcara.html`, dan `AdminRekonsiliasi.html`, serta memperbarui seluruh menu navigasi publik, mobile drawer, dan sidebar admin.
+  - Route alias lama di `Code.gs` (`absensi`, `berita-acara`, `admin-absensi`, `admin-berita-acara`, `rekonsiliasi`) diarahkan otomatis ke `DHBA` / `AdminArsipDHBA`.

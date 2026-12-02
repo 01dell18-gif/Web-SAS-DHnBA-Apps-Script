@@ -52,7 +52,7 @@
     </div>
 
     <!-- GRUP 2: REKAP DAN LAPORAN -->
-    <? var isRekapActive = (typeof currentPage !== 'undefined' && ['rekap-kehadiran', 'admin-absensi', 'admin-berita-acara', 'rekonsiliasi'].indexOf(currentPage) !== -1); ?>
+    <? var isRekapActive = (typeof currentPage !== 'undefined' && ['rekap-kehadiran', 'rekap-harian', 'rekap-harian-tingkat', 'arsip-dhba'].indexOf(currentPage) !== -1); ?>
     <div class="sidebar-nav-group <?= isRekapActive ? 'is-open' : '' ?>" id="groupRekap">
         <button type="button" class="sidebar-group-header <?= isRekapActive ? 'has-active' : '' ?>" onclick="toggleSidebarGroup(this, event)">
             <span class="group-header-left">
@@ -67,17 +67,13 @@
                 <span class="sidebar-sub-bullet"></span>
                 <span class="sidebar-sub-text">Rekap Kehadiran</span>
             </a>
-            <a href="<?= appUrl ?>?page=admin-absensi" target="_top" onclick="navigateTo('admin-absensi'); return false;" class="sidebar-sub-item <?= (currentPage === 'admin-absensi') ? 'active' : '' ?>">
+            <a href="<?= appUrl ?>?page=rekap-harian" target="_top" onclick="navigateTo('rekap-harian'); return false;" class="sidebar-sub-item <?= (currentPage === 'rekap-harian' || currentPage === 'rekap-harian-tingkat') ? 'active' : '' ?>">
                 <span class="sidebar-sub-bullet"></span>
-                <span class="sidebar-sub-text">Arsip Daftar Hadir</span>
+                <span class="sidebar-sub-text">Rekap Kehadiran Harian per Tingkat</span>
             </a>
-            <a href="<?= appUrl ?>?page=admin-berita-acara" target="_top" onclick="navigateTo('admin-berita-acara'); return false;" class="sidebar-sub-item <?= (currentPage === 'admin-berita-acara') ? 'active' : '' ?>">
+            <a href="<?= appUrl ?>?page=arsip-dhba" target="_top" onclick="navigateTo('arsip-dhba'); return false;" class="sidebar-sub-item <?= (currentPage === 'arsip-dhba') ? 'active' : '' ?>">
                 <span class="sidebar-sub-bullet"></span>
-                <span class="sidebar-sub-text">Arsip Berita Acara</span>
-            </a>
-            <a href="<?= appUrl ?>?page=rekonsiliasi" target="_top" onclick="navigateTo('rekonsiliasi'); return false;" class="sidebar-sub-item <?= (currentPage === 'rekonsiliasi') ? 'active' : '' ?>">
-                <span class="sidebar-sub-bullet"></span>
-                <span class="sidebar-sub-text">Rekonsiliasi Dokumen</span>
+                <span class="sidebar-sub-text">Arsip Daftar Hadir dan Berita Acara</span>
             </a>
         </div>
     </div>

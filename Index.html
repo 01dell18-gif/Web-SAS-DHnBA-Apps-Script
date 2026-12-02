@@ -118,6 +118,9 @@
                 grid-template-columns: repeat(2, 1fr);
                 gap: 0.75rem;
             }
+            .choices-grid .choice-card:first-child:nth-last-child(3) {
+                grid-column: 1 / -1;
+            }
             .choice-card {
                 padding: 1rem 0.75rem;
                 border-radius: 12px;
@@ -176,8 +179,7 @@
     </div>
     <ul class="nav-links" id="navLinks">
         <li><a href="<?= appUrl ?>?page=index" target="_top" onclick="navigateTo('index'); return false;" class="nav-link active"><i class="bi bi-house"></i> Beranda</a></li>
-        <li><a href="<?= appUrl ?>?page=absensi" target="_top" onclick="navigateTo('absensi'); return false;" class="nav-link"><i class="bi bi-clipboard-check"></i> Daftar Hadir</a></li>
-        <li><a href="<?= appUrl ?>?page=berita-acara" target="_top" onclick="navigateTo('berita-acara'); return false;" class="nav-link"><i class="bi bi-file-earmark-text"></i> Berita Acara</a></li>
+        <li><a href="<?= appUrl ?>?page=dhba" target="_top" onclick="navigateTo('dhba'); return false;" class="nav-link"><i class="bi bi-journal-check"></i> DHBA</a></li>
         <li><a href="<?= appUrl ?>?page=pakta-integritas" target="_top" onclick="navigateTo('pakta-integritas'); return false;" class="nav-link"><i class="bi bi-shield-check"></i> Pakta Integritas</a></li>
         <li><a href="<?= appUrl ?>?page=arsip" target="_top" onclick="navigateTo('arsip'); return false;" class="nav-link"><i class="bi bi-archive"></i> Arsip Dokumen</a></li>
         <li><a href="<?= appUrl ?>?page=dashboard" target="_top" onclick="openAdminPortal(); return false;" class="btn btn-secondary btn-sm"><i class="bi bi-shield-lock"></i> Admin</a></li>
@@ -192,27 +194,15 @@
 
 <div class="choices-container">
     <div class="choices-grid">
-        <!-- Pilihan 1: Daftar Hadir -->
-        <a href="<?= appUrl ?>?page=absensi" target="_top" onclick="navigateTo('absensi'); return false;" class="choice-card">
+        <!-- Pilihan 1: Daftar Hadir & Berita Acara (DHBA) -->
+        <a href="<?= appUrl ?>?page=dhba" target="_top" onclick="navigateTo('dhba'); return false;" class="choice-card">
             <div class="choice-icon-box">
-                <i class="bi bi-clipboard-check"></i>
+                <i class="bi bi-journal-check"></i>
             </div>
-            <h2 class="choice-title">Daftar Hadir Ujian</h2>
-            <p class="choice-desc">Generator presensi peserta ujian resmi berstandar A4 dengan live preview, tanda tangan digital/manual pengawas, rekap kehadiran otomatis, dan cetak PDF.</p>
+            <h2 class="choice-title">Daftar Hadir &amp; Berita Acara (DHBA)</h2>
+            <p class="choice-desc">Input terpadu satu kali untuk presensi peserta, catatan, 4 foto dokumentasi, dan tanda tangan pengawas guna mencetak Daftar Hadir (1 hal) &amp; Berita Acara (2 hal) A4 sekaligus.</p>
             <span class="btn btn-primary" style="width: 100%;">
-                Buka Formulir <i class="bi bi-arrow-right"></i>
-            </span>
-        </a>
-
-        <!-- Pilihan 2: Berita Acara -->
-        <a href="<?= appUrl ?>?page=berita-acara" target="_top" onclick="navigateTo('berita-acara'); return false;" class="choice-card">
-            <div class="choice-icon-box">
-                <i class="bi bi-file-earmark-text"></i>
-            </div>
-            <h2 class="choice-title">Berita Acara Ujian</h2>
-            <p class="choice-desc">Pembuat Berita Acara resmi 2 halaman A4 dengan redaksi otomatis, validasi kuota peserta, kompresi foto kamera bukti pengawasan, dan tanda tangan digital.</p>
-            <span class="btn btn-primary" style="width: 100%;">
-                Buka Formulir <i class="bi bi-arrow-right"></i>
+                Buka Formulir DHBA <i class="bi bi-arrow-right"></i>
             </span>
         </a>
 

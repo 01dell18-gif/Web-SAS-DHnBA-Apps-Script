@@ -576,7 +576,7 @@ window.initPublicMobileNav = function() {
 
   var cp = String(window.CURRENT_PAGE || '').toLowerCase();
   var isHome = (cp === '' || cp === 'index' || cp === 'landing' || cp === 'home');
-  var isSubMenuActive = (cp === 'absensi' || cp === 'berita-acara' || cp === 'pakta-integritas' || cp === 'arsip');
+  var isSubMenuActive = (cp === 'dhba' || cp === 'absensi' || cp === 'berita-acara' || cp === 'pakta-integritas' || cp === 'arsip');
   var baseUrl = (typeof getAppUrl === 'function') ? getAppUrl() : '';
 
   var backdrop = document.createElement('div');
@@ -590,8 +590,7 @@ window.initPublicMobileNav = function() {
   drawer.id = 'publicMobileDrawer';
   drawer.setAttribute('aria-label', 'Menu Layanan Publik');
   var drawerItems = [
-    { page: 'absensi', icon: 'bi-clipboard-check', label: 'Daftar Hadir' },
-    { page: 'berita-acara', icon: 'bi-file-earmark-text', label: 'Berita Acara' },
+    { page: 'dhba', icon: 'bi-journal-check', label: 'Daftar Hadir & Berita Acara' },
     { page: 'pakta-integritas', icon: 'bi-shield-check', label: 'Pakta Integritas' },
     { page: 'arsip', icon: 'bi-archive', label: 'Arsip Dokumen' }
   ];

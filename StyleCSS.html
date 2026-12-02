@@ -11,7 +11,7 @@
 <script>
   (function() {
     var p = '<?= currentPage ?>';
-    var authPages = ['dashboard', 'kelas', 'siswa', 'guru', 'mapel', 'import', 'rekap-kehadiran', 'admin-absensi', 'admin-berita-acara', 'arsip-pakta-integritas', 'rekonsiliasi', 'template', 'pengaturan', 'users', 'profil'];
+    var authPages = ['dashboard', 'kelas', 'siswa', 'guru', 'mapel', 'import', 'rekap-kehadiran', 'rekap-harian', 'rekap-harian-tingkat', 'arsip-dhba', 'admin-absensi', 'admin-berita-acara', 'arsip-pakta-integritas', 'rekonsiliasi', 'template', 'template-pakta-integritas', 'pengaturan', 'users', 'profil'];
     if (authPages.indexOf(p) !== -1) {
       var isAuth = localStorage.getItem('sas_admin_auth') === '1';
       var role = (localStorage.getItem('sas_admin_role') || 'admin').toLowerCase();

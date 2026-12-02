@@ -26,26 +26,16 @@ var SHEET_NAMES = {
 };
 
 var APP_VERSION_INFO = {
-  version: 'v1.6.11',
-  build: 'Build 72',
-  releaseDate: '29 November 2026',
+  version: 'v2.0.0',
+  build: 'Build 74',
+  releaseDate: '2 Desember 2026',
   platform: 'Google Apps Script Cloud',
   appName: 'Sistem Administrasi Ujian (SAS)',
   updates: [
-    'Mengubah konfigurasi webapp access di appsscript.json menjadi ANYONE_ANONYMOUS agar seluruh deployment dapat dibuka publik tanpa wajib login akun Google.',
-    'Auto-invalidasi cache server & klien per versi build serta TTL singkat cache Pengaturan (60 detik) agar perubahan web_app_url (/exec) langsung terbaca.',
-    'Perbaikan resolusi URL aplikasi (/exec) agar navigasi Admin, Dashboard, dan menu lain tidak mengarah ke URL /dev.',
-    'Fitur Auto-Refresh 15d otomatis setiap 15 detik pada menu Arsip Pakta Integritas Ujian dan Audit & Rekonsiliasi Dokumen Ujian.',
-    'Penyesuaian ukuran seluruh menu, navbar, bottom bar, kartu, formulir, tabel, dan drawer di mode mobile agar proporsional dan tidak kebesaran.',
-    'Penyelarasan posisi kiri/kanan dan padding A4 (15mm 20mm) pada ekspor PDF Pakta Integritas agar identik dengan Pratinjau.',
-    'Perbaikan posisi margin atas dan pencegahan pemotongan tanda tangan saat ekspor PDF Pakta Integritas.',
-    'Tampilan mobile Beranda lebih ringkas (grid 2 kolom proporsional) dan perbaikan cetak Kop Surat pada PDF Pakta Integritas.',
-    'Tata letak Dashboard 2 kolom (Ringkasan Kelas & Log Aktivitas sejajar) serta refresh otomatis setelah bersihkan log.',
-    'Pratinjau kertas A4 otomatis pas layar penuh tanpa terpotong di desktop & mobile.',
-    'Kop surat berbasis Base64 agar tampil stabil di pratinjau, cetak, dan ekspor PDF.',
-    'Formulir & Arsip Pakta Integritas (Pengawas & Panitia) dengan ekspor PDF ke Google Drive dan arsip popup publik.',
-    'Navigasi bawah mobile web publik ringkas (Menu, Beranda, Admin) dengan drawer menu dari sisi kiri.',
-    'Info versi web & catatan pembaruan langsung pada panel sidebar admin.'
+    'Penggabungan menu Daftar Hadir & Berita Acara menjadi 1 formulir terpadu (DHBA) dengan switcher pratinjau A4 dan dropdown waktu 24 jam.',
+    'Penggabungan Arsip Daftar Hadir, Arsip Berita Acara, dan Audit Rekonsiliasi menjadi 1 menu "Arsip Daftar Hadir dan Berita Acara" dilengkapi Unduh ZIP dan Auto-Refresh 15d.',
+    'Menu baru "Rekap Kehadiran Harian per Tingkat" dengan filter harian/tingkat/kelas/status/mapel, 7 kartu ringkasan, cetak A4, dan ekspor Excel.',
+    'Konfigurasi akses publik ANYONE_ANONYMOUS dan resolusi URL /exec agar dapat diakses lancar lintas akun dan perangkat.'
   ]
 };
 
@@ -186,8 +176,9 @@ function doGet(e) {
       'index': 'Index',
       'landing': 'Index',
       'home': 'Index',
-      'absensi': 'Absensi',
-      'berita-acara': 'BeritaAcara',
+      'dhba': 'DHBA',
+      'absensi': 'DHBA',
+      'berita-acara': 'DHBA',
       'arsip': 'Arsip',
       'login': 'Login',
       'dashboard': 'AdminDashboard',
@@ -197,14 +188,17 @@ function doGet(e) {
       'mapel': 'AdminMapel',
       'import': 'AdminImport',
       'rekap-kehadiran': 'AdminRekapKehadiran',
-      'admin-absensi': 'AdminArsipAbsensi',
-      'admin-berita-acara': 'AdminArsipBeritaAcara',
+      'rekap-harian': 'AdminRekapHarianTingkat',
+      'rekap-harian-tingkat': 'AdminRekapHarianTingkat',
+      'arsip-dhba': 'AdminArsipDHBA',
+      'admin-absensi': 'AdminArsipDHBA',
+      'admin-berita-acara': 'AdminArsipDHBA',
       'pakta-integritas': 'PaktaIntegritas',
       'arsip-pakta-integritas': 'AdminArsipPaktaIntegritas',
       'template-pakta-integritas': 'AdminTemplatePakta',
       'admin-template-pakta': 'AdminTemplatePakta',
       'template-pakta': 'AdminTemplatePakta',
-      'rekonsiliasi': 'AdminRekonsiliasi',
+      'rekonsiliasi': 'AdminArsipDHBA',
       'template': 'AdminTemplate',
       'pengaturan': 'AdminPengaturan',
       'users': 'AdminUsers',
@@ -212,7 +206,7 @@ function doGet(e) {
       'preview': 'Preview',
       // Backward Compatibility & Full Aliases
       'admin-pakta-integritas': 'AdminArsipPaktaIntegritas',
-      'admin-arsip': 'AdminArsipAbsensi',
+      'admin-arsip': 'AdminArsipDHBA',
       'admin-kelas': 'AdminKelas',
       'admin-siswa': 'AdminSiswa',
       'admin-guru': 'AdminGuru',
@@ -2122,6 +2116,115 @@ function apiDeleteAllDocs() {
   apiDeleteAllBeritaAcara();
   logActivity('CLEAR_ALL_DOCUMENTS', 'Mereset seluruh dokumen ujian (Daftar Hadir & Berita Acara)');
   return { success: true };
+}
+
+/**
+ * Unified DHBA Endpoints (Daftar Hadir & Berita Acara Terpadu + Bulk ZIP + Rekap Harian)
+ */
+function apiSaveDHBA(payload) {
+  try {
+    if (!payload || !payload.absensi || !payload.berita_acara) {
+      return { success: false, message: 'Data Daftar Hadir dan Berita Acara tidak lengkap.' };
+    }
+    var absPayload = payload.absensi;
+    var baPayload = payload.berita_acara;
+
+    var absId = 0;
+    if (absPayload.id && parseInt(absPayload.id, 10) > 0) {
+      updateRowById(SHEET_NAMES.ABSENSI, absPayload.id, absPayload);
+      absId = absPayload.id;
+    } else {
+      var savedAbs = insertRow(SHEET_NAMES.ABSENSI, absPayload);
+      absId = savedAbs.id;
+    }
+
+    var baId = 0;
+    if (baPayload.id && parseInt(baPayload.id, 10) > 0) {
+      updateRowById(SHEET_NAMES.BERITA_ACARA, baPayload.id, baPayload);
+      baId = baPayload.id;
+    } else {
+      var savedBa = insertRow(SHEET_NAMES.BERITA_ACARA, baPayload);
+      baId = savedBa.id;
+    }
+
+    logActivity('SAVE_DHBA', 'Menyimpan DHBA terpadu kelas ' + (absPayload.nama_kelas || '-') + ' mapel ' + (absPayload.mata_pelajaran || '-'));
+    invalidateCaches();
+    return { success: true, absensi_id: absId, berita_acara_id: baId };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyimpan DHBA: ' + err.message };
+  }
+}
+
+function apiDeleteDHBAPair(absensiId, baId) {
+  try {
+    if (absensiId && parseInt(absensiId, 10) > 0) {
+      deleteRowById(SHEET_NAMES.ABSENSI, absensiId);
+    }
+    if (baId && parseInt(baId, 10) > 0) {
+      deleteRowById(SHEET_NAMES.BERITA_ACARA, baId);
+    }
+    logActivity('DELETE_DHBA', 'Menghapus arsip DHBA (DH #' + (absensiId || '-') + ', BA #' + (baId || '-') + ')');
+    invalidateCaches();
+    return { success: true };
+  } catch (err) {
+    return { success: false, message: 'Gagal menghapus arsip DHBA: ' + err.message };
+  }
+}
+
+function apiGetDHBAData() {
+  try {
+    delete _requestTableCache[SHEET_NAMES.ABSENSI];
+    delete _requestTableCache[SHEET_NAMES.BERITA_ACARA];
+    delete _requestTableCache[SHEET_NAMES.CLASSES];
+    delete _requestTableCache[SHEET_NAMES.STUDENTS];
+    var absensi = readTable(SHEET_NAMES.ABSENSI) || [];
+    var beritaAcara = readTable(SHEET_NAMES.BERITA_ACARA) || [];
+    var classes = readTable(SHEET_NAMES.CLASSES) || [];
+    var students = readTable(SHEET_NAMES.STUDENTS) || [];
+    return {
+      success: true,
+      absensi: absensi,
+      berita_acara: beritaAcara,
+      classes: classes,
+      students: students
+    };
+  } catch (err) {
+    return { success: false, message: err.message, absensi: [], berita_acara: [], classes: [], students: [] };
+  }
+}
+
+function apiGetBulkDocumentsForZip(items) {
+  try {
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return { success: false, message: 'Tidak ada berkas yang dipilih untuk diunduh ZIP.' };
+    }
+    var absRows = readTable(SHEET_NAMES.ABSENSI) || [];
+    var baRows = readTable(SHEET_NAMES.BERITA_ACARA) || [];
+    var absById = {};
+    var baById = {};
+    absRows.forEach(function(r) { absById[String(r.id)] = r; });
+    baRows.forEach(function(r) { baById[String(r.id)] = r; });
+
+    var docs = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || !it.id) continue;
+      if (it.type === 'absensi' && absById[String(it.id)]) {
+        docs.push({ type: 'absensi', id: it.id, document: absById[String(it.id)] });
+      } else if ((it.type === 'berita-acara' || it.type === 'berita_acara') && baById[String(it.id)]) {
+        docs.push({ type: 'berita-acara', id: it.id, document: baById[String(it.id)] });
+      }
+    }
+
+    return {
+      success: true,
+      documents: docs,
+      settings: getSettingsMap(),
+      templates: readTable(SHEET_NAMES.TEMPLATES) || []
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyiapkan berkas ZIP: ' + err.message };
+  }
 }
 
 /**

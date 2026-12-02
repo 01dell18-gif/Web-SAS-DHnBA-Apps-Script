@@ -1,6 +1,6 @@
 # SKEMA BASIS DATA GOOGLE SPREADSHEET (DATABASE SAS)
 
-Dokumentasi struktur **12 Sheet / Tabel Relasional** di Google Sheets untuk aplikasi **Sistem Administrasi Ujian (SAS)** — **SMK NEGERI FYJ CHANNEL** (`v1.6.9 / Build 70`).
+Dokumentasi struktur **12 Sheet / Tabel Relasional** di Google Sheets untuk aplikasi **Sistem Administrasi Ujian (SAS)** — **SMK NEGERI FYJ CHANNEL** (`v2.0.0 / Build 74`).
 
 **Target Spreadsheet Bawaan (`TARGET_SPREADSHEET_ID` di `Code.gs`):**
 - **URL**: `https://docs.google.com/spreadsheets/d/1IA6B5Mgt6kIYeV9c8ZdR9RliccV0U2OTlGJhsD30c2Y/edit`
@@ -19,7 +19,8 @@ Google Spreadsheet difungsikan sebagai basis data relasional serverless:
 - **Lapis Akses Cepat & Caching**:
   - `CacheService.getScriptCache()` (termasuk *chunked caching* `getLargeScriptCacheJson` / `putLargeScriptCacheJson` untuk payload > 90 KB seperti `sas_initial_data_bundle`, `sas_kop_base64`, dan `sas_logo_base64`).
   - `_requestTableCache` untuk memoization bacaan tabel per request.
-  - `apiGetInitialData()` menyatukan pembacaan data utama aplikasi dalam 1 panggilan server, sedangkan `apiGetRekonsiliasiData()` dan `apiGetPaktaIntegritasArchives()` membaca langsung dari Spreadsheet untuk mendukung *Auto-Refresh 15d*.
+  - `apiGetInitialData()` menyatukan pembacaan data utama aplikasi dalam 1 kali panggilan server, sedangkan `apiGetDHBAData()`, `apiGetBulkDocumentsForZip()`, dan `apiGetPaktaIntegritasArchives()` membaca langsung dari Spreadsheet untuk mendukung *Auto-Refresh 15d*, **Rekap Harian per Tingkat**, dan **Unduh Massal ZIP**.
+  - Penyimpanan terpadu **DHBA** melalui `apiSaveDHBA(payload)` menulis secara sinkron ke sheet `Absensi` dan `BeritaAcara` sekaligus.
 
 ```mermaid
 erDiagram
@@ -366,5 +367,5 @@ Menyimpan format redaksi dinamis Pakta Integritas untuk peran `pengawas` dan `pa
 2. **Proteksi & Sinkronisasi Drive**:
    - Penghapusan satu arsip Pakta Integritas di `AdminArsipPaktaIntegritas` otomatis memindahkan berkas PDF terkait di Google Drive ke folder sampah (`setTrashed(true)`).
    - Penggantian logo/kop di `AdminPengaturan` otomatis menghapus file upload lama di Drive dengan melindungi aset bawaan default (`PROTECTED_DEFAULT_ASSET_IDS`).
-3. **Invalidasi Cache Terpusat**: Setiap operasi simpan/hapus memanggil `invalidateCaches()` (atau `invalidateLogsCache()` untuk pembersihan log) sehingga data pada **Dashboard**, **Rekonsiliasi**, maupun **Arsip** selalu sinkron.
+3. **Invalidasi Cache Terpusat**: Setiap operasi simpan/hapus memanggil `invalidateCaches()` (atau `invalidateLogsCache()` untuk pembersihan log) sehingga data pada **Dashboard**, **Rekap Harian per Tingkat**, maupun **Arsip Daftar Hadir & Berita Acara** selalu sinkron.
 4. **Role-Based Access Control (RBAC)**: Menu *Template Ujian*, *Pengaturan Kop & Drive*, dan *Manajemen User* dikhususkan untuk role `admin`, sedangkan `operator` tetap dapat mengelola data ujian, rekap, dan arsip operasional.

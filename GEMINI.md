@@ -4,6 +4,12 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
 
+## 0. Wajib Baca `Catatan.md` Sebelum Update
+
+**SELALU baca isi file `Catatan.md` di root proyek terlebih dahulu sebelum melakukan update, modifikasi kode, atau deployment apa pun.**
+- Pastikan seluruh aturan kritis konektivitas (`appsscript.json` `ANYONE_ANONYMOUS`, URL `/exec`, resolusi Kop Surat Base64/Canvas, `authPages` di `StyleCSS.html`, kompatibilitas 12 sheet database, dan alur deployment) tetap terjaga.
+- Setelah selesai melakukan pembaruan, perbarui juga ringkasan perubahan terbaru di bagian bawah `Catatan.md` serta lakukan analisis ulang/validasi menyeluruh sebelum dianggap selesai.
+
 ## 1. Think Before Coding
 
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
